@@ -3,7 +3,7 @@
 import type React from "react"
 
 import { useAdminState } from "@/hooks/use-admin-state"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import {
   Dialog,
   DialogContent,
@@ -22,6 +22,7 @@ export function AdminAccessTrigger() {
   const [showDialog, setShowDialog] = useState(false)
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
+  const accessButtonRef = useRef<HTMLButtonElement>(null)
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (adminMode) {
@@ -54,9 +55,16 @@ export function AdminAccessTrigger() {
 
   return (
     <div className="mt-2 flex justify-center">
+      <div
+        onClick={() => accessButtonRef.current?.click()}
+        className="fixed bottom-0 right-0 z-50 h-10 w-10 cursor-default opacity-0"
+        aria-hidden="true"
+        title="Admin Access"
+      />
       <Dialog open={showDialog} onOpenChange={handleOpenChange}>
         <DialogTrigger asChild>
           <Button
+            ref={accessButtonRef}
             type="button"
             variant="ghost"
             size="sm"

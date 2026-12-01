@@ -846,6 +846,7 @@ export const buildChildDeltaFiles = async (
   effectiveTips: any[],
   tag?: string,
   shinysDraft?: ShinysDraft | null,
+  publishedOnly = false,
 ) => {
   const rootConfig = await fetchRootConfig(false)
   const resolvedTag = tag || resolveTag(rootConfig)
@@ -856,7 +857,7 @@ export const buildChildDeltaFiles = async (
   for (const t of parentTags) parentLayers.push(await getLayer(t, false, ["tips"]))
   const parentComposed = composeFromLayers(parentLayers)
   const eventLoader = await loadDateScopedConfiguration(resolvedTag, {
-    includeStoredOperations: true,
+    includeStoredOperations: !publishedOnly,
     includeAncestorStoredOperations: false,
   })
   const leafLayer = eventLoader.layers[eventLoader.layers.length - 1]

@@ -26,6 +26,7 @@ import { formatInAppTimezone } from "@/lib/date-utils"
 // Define the tip interface
 export interface Tip {
   id: string
+  editedAt?: string
   title: string
   content: string
   category?: string
@@ -53,6 +54,7 @@ const applyTipSearch = (tips: Tip[], term: string): Tip[] => {
 
 // Define the tips store state
 interface TipsState {
+  publishBaseTips: Tip[] | null
   activeTag: string
   tips: Tip[]
   baseTips: Tip[]
@@ -82,6 +84,7 @@ interface TipsState {
 export const useTips = create<TipsState>()(
   persist(
     (set, get) => ({
+      publishBaseTips: null,
       activeTag: getActiveTag(),
       tips: [],
       baseTips: [],
@@ -130,6 +133,7 @@ export const useTips = create<TipsState>()(
           return {
             tips,
             filteredTips: applyTipSearch(tips, state.searchTerm),
+            publishBaseTips: state.publishBaseTips ?? state.baseTips,
             overridesById: overrideState.overridesById,
             deletedTipIds: overrideState.deletedIds,
             legacyTips: null,
@@ -139,6 +143,7 @@ export const useTips = create<TipsState>()(
 
       // Add a new tip
       addTip: (tip: Tip) => {
+        tip = { ...tip, editedAt: formatInAppTimezone(new Date(), "yyyy-MM-dd'T'HH:mm:ss.SSSXXX") }
         set((state) => {
           const newTips = [...state.tips, tip]
           const filtered = applyTipSearch(newTips, state.searchTerm)
@@ -148,6 +153,7 @@ export const useTips = create<TipsState>()(
           return {
             tips: newTips,
             filteredTips: filtered,
+            publishBaseTips: state.publishBaseTips ?? state.baseTips,
             overridesById,
             deletedTipIds,
           }
@@ -156,6 +162,7 @@ export const useTips = create<TipsState>()(
 
       // Update an existing tip
       updateTip: (updatedTip: Tip) => {
+        updatedTip = { ...updatedTip, editedAt: formatInAppTimezone(new Date(), "yyyy-MM-dd'T'HH:mm:ss.SSSXXX") }
         set((state) => {
           const updatedTips = state.tips.map((tip) => (tip.id === updatedTip.id ? updatedTip : tip))
           const filtered = applyTipSearch(updatedTips, state.searchTerm)
@@ -165,6 +172,7 @@ export const useTips = create<TipsState>()(
           return {
             tips: updatedTips,
             filteredTips: filtered,
+            publishBaseTips: state.publishBaseTips ?? state.baseTips,
             overridesById,
             deletedTipIds,
           }
@@ -185,6 +193,7 @@ export const useTips = create<TipsState>()(
           return {
             tips: updatedTips,
             filteredTips: filtered,
+            publishBaseTips: state.publishBaseTips ?? state.baseTips,
             overridesById,
             deletedTipIds,
           }
@@ -314,6 +323,7 @@ export const useTips = create<TipsState>()(
       storage: scopedPersistStorage,
       skipHydration: true,
       partialize: (state) => ({
+        publishBaseTips: state.publishBaseTips,
         overridesById: state.overridesById,
         deletedTipIds: state.deletedTipIds,
         legacyTips: state.legacyTips,
@@ -355,6 +365,7 @@ const triggerTipsRehydrate = () => {
 onTagChange((nextTag) => {
   useTips.setState({
     activeTag: nextTag,
+    publishBaseTips: null,
     tips: [],
     filteredTips: [],
     baseTips: [],

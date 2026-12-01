@@ -32,6 +32,7 @@
 - Public Agenda preserves its selected range and day across section changes. Custom ranges have a visible 31-day limit and must fit narrow mobile viewports. Day tabs support arrow-key navigation, and closing the range picker returns focus to its trigger.
 - Event date inputs round-trip calendar date keys through the engine's tag-relative offset calculations. Add Event starts on the selected Agenda day, or today in app time when opened from Events.
 - Label server and local event times visibly. Tip image enlargement and Command sign-in must be keyboard accessible; unavailable shared tip links must offer a path back to all tips.
+- Keep the invisible 40px lower-right Command hotspot alongside the visible footer access button for existing users. Both entry points use the same Command access flow.
 - Admin publishing uploads only changed `conf/{tag}/*.json` deltas to S3 (`lib/publish/`); each replaced file is first archived to `archive/<path>/<name>.<ISO-datetime>.json`. Canonical comparisons ignore root `updated` timestamps so untouched files are never republished. See `DEPLOYMENT.md` for the required IAM policy and bucket CORS.
 
 ## Build, Test, and Development Commands
@@ -71,3 +72,5 @@
 - Read `DEPLOYMENT.md` before releasing; content changes ship through the admin Publish flow, and source deploys use `npm run deploy` / `npm run deploy:apply`, which always exclude `conf/*` and `archive/*` so live configs are never overwritten by stale repo fixtures.
 - Update S3/CloudFront JSON policies in-repo first, then apply them through the deployment pipeline.
 - Document new env keys beside the code that needs them (`CONFIG_URL` overrides the conf base URL).
+
+- Publishing merges drafts against their saved baseline and current S3 content, uses conditional writes, and retires only confirmed draft snapshots. Events and tips record `editedAt` on editor changes.

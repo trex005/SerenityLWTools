@@ -1,11 +1,12 @@
 "use client"
 
+import { normalizeEventOperations } from "@/lib/serenity-engine/event-operations"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { clearConfigCache, primeTagStorageSuffixes } from "@/lib/config-fetcher"
 import { loadDateScopedConfiguration, mergeStoredEventOperations } from "@/lib/date-scoped-config"
 import { composeEventsForDate, type ConfigurationLayer } from "@/lib/serenity-engine/composition"
-import { getAppTodayKey } from "@/lib/date-utils"
+import { getAppTodayKey, formatInAppTimezone } from "@/lib/date-utils"
 import {
   createEmptyStoredEventOperations,
   discardStoredInheritedOperation,
@@ -23,6 +24,7 @@ import { isAdminModeEnabledForTag } from "@/lib/scoped-storage"
 
 export interface Event {
   id: string
+  editedAt?: string
   title: string
   days: string[]
   startTime: string
@@ -58,6 +60,7 @@ export interface Event {
 }
 
 interface EventsState {
+  publishBase: import("@/lib/serenity-engine/event-operations").NormalizedEventOperations | null
   activeTag: string
   events: Event[]
   baseEvents: Event[]
@@ -119,6 +122,7 @@ const stateForOperations = (state: EventsState, operations: StoredEventOperation
   const result = composeWithStored(state, operations, date)
   if (!result) return { eventOperations: operations }
   return {
+    publishBase: state.publishBase ?? clone(state.layers[state.layers.length - 1]?.eventOperations ?? null),
     eventOperations: operations,
     events: result.events,
     filteredEvents: applySearchFilter(result.events, state.searchTerm),
@@ -130,6 +134,7 @@ const stateForOperations = (state: EventsState, operations: StoredEventOperation
 export const useEvents = create<EventsState>()(
   persist(
     (set, get) => ({
+      publishBase: null,
       activeTag: getActiveTag(),
       events: [],
       baseEvents: [],
@@ -161,10 +166,11 @@ export const useEvents = create<EventsState>()(
 
       addEvent: (event) => set((state) => stateForOperations(
         state,
-        storeOwnedEvent(state.eventOperations, event),
+        storeOwnedEvent(state.eventOperations, { ...event, editedAt: formatInAppTimezone(new Date(), "yyyy-MM-dd'T'HH:mm:ss.SSSXXX") }),
       )),
 
       updateEvent: (event, contextDate = getAppTodayKey()) => set((state) => {
+        event = { ...event, editedAt: formatInAppTimezone(new Date(), "yyyy-MM-dd'T'HH:mm:ss.SSSXXX") }
         const contextual = composeWithStored(state, state.eventOperations, contextDate)
         const locallyOwned = contextual?.sourceTagById[event.id] === state.activeTag
         const inheritedBaseline = contextual?.lowerEventsMap[event.id]
@@ -299,7 +305,7 @@ export const useEvents = create<EventsState>()(
       name: "events",
       storage: scopedPersistStorage,
       skipHydration: true,
-      partialize: (state) => ({ eventOperations: state.eventOperations }),
+      partialize: (state) => ({ eventOperations: state.eventOperations, publishBase: state.publishBase }),
       version: 2,
       migrate: (persisted: any, version) => version === 2 && persisted?.eventOperations
         ? persisted
@@ -322,6 +328,7 @@ const triggerEventsRehydrate = () => {
 onTagChange((activeTag) => {
   useEvents.setState({
     activeTag,
+    publishBase: null,
     events: [],
     baseEvents: [],
     baseEventsMap: {},
@@ -348,4 +355,16 @@ if (typeof window !== "undefined") {
   useAdminStore.subscribe((state, previous) => {
     if (state.adminMode !== previous.adminMode) refreshEventsStore(true).catch(console.error)
   })
+}
+
+/** Install the acknowledged JSON layer without relying on a CDN refresh. */
+export function acknowledgePublishedEvents(tag: string, document: unknown, snapshot: string) {
+  const current = useEvents.getState()
+  if (current.activeTag !== tag) return
+  const published = normalizeEventOperations(document)
+  const state = { ...current, layers: current.layers.map((layer, index) => index === current.layers.length - 1
+    ? { ...layer, eventOperations: published } : layer) }
+  const operations = JSON.stringify(current.eventOperations) === snapshot ? createEmptyStoredEventOperations() : current.eventOperations
+  useEvents.setState({ ...stateForOperations(state, operations), layers: state.layers, publishedLocalOwnedIds: Object.keys(published.ownedEventsById),
+    publishBase: JSON.stringify(current.eventOperations) === snapshot ? null : current.publishBase })
 }

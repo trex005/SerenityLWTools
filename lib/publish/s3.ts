@@ -36,26 +36,30 @@ const isNotFound = (error: unknown): boolean => {
   )
 }
 
-export async function fetchRemoteJson(target: S3Target, key: string): Promise<unknown | null> {
+export async function fetchRemoteSnapshot(target: S3Target, key: string): Promise<{ value: any; etag?: string }> {
   const client = clientFor(target)
   try {
     const response = await client.send(new GetObjectCommand({ Bucket: target.bucket, Key: key }))
-    if (!response.Body) return null
+    if (!response.Body) throw new Error("Empty S3 response")
     const text = await response.Body.transformToString()
     try {
-      return JSON.parse(text)
+      return { value: JSON.parse(text), etag: response.ETag }
     } catch {
-      return text
+      throw new Error("Remote file contains invalid JSON")
     }
   } catch (error) {
-    if (isNotFound(error)) return null
+    if (isNotFound(error)) return { value: null }
     throw error
   } finally {
     client.destroy()
   }
 }
 
-export async function putJsonObject(target: S3Target, key: string, value: unknown): Promise<void> {
+export async function fetchRemoteJson(target: S3Target, key: string): Promise<unknown | null> {
+  return (await fetchRemoteSnapshot(target, key)).value
+}
+
+export async function putJsonObject(target: S3Target, key: string, value: unknown, etag?: string): Promise<void> {
   const client = clientFor(target)
   try {
     await client.send(
@@ -63,6 +67,7 @@ export async function putJsonObject(target: S3Target, key: string, value: unknow
         Bucket: target.bucket,
         Key: key,
         Body: JSON.stringify(value, null, 2) + "\n",
+        ...(etag ? { IfMatch: etag } : { IfNoneMatch: "*" }),
         ContentType: "application/json",
         CacheControl: "no-cache, must-revalidate",
       }),
@@ -72,12 +77,13 @@ export async function putJsonObject(target: S3Target, key: string, value: unknow
   }
 }
 
-export async function copyObject(target: S3Target, fromKey: string, toKey: string): Promise<void> {
+export async function copyObject(target: S3Target, fromKey: string, toKey: string, etag?: string): Promise<void> {
   const client = clientFor(target)
   try {
     await client.send(
       new CopyObjectCommand({
         Bucket: target.bucket,
+        CopySourceIfMatch: etag,
         CopySource: `${target.bucket}/${fromKey.split("/").map(encodeURIComponent).join("/")}`,
         Key: toKey,
       }),

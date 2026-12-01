@@ -106,6 +106,9 @@ export function PublishDialog({ open, onOpenChange }: PublishDialogProps) {
         tag,
         tips,
         (result) => setResults((previous) => [...previous, result]),
+        (path, published, draft) => window.confirm(
+          `Both editors changed ${path}.\nPublished: ${JSON.stringify(published)}\nYour draft: ${JSON.stringify(draft)}\n\nOK keeps your draft. Cancel keeps the published value.`,
+        ),
       )
       void summary
     } catch (error) {

@@ -46,6 +46,7 @@ const useDelete = process.argv.includes("--delete")
 const awsArgs = (...extra) => {
   const args = ["s3", "sync", `${outDir.replace(/\\/g, "/")}/`, `s3://${bucket}/`, "--exclude", "conf/*", "--exclude", "archive/*"]
   if (useDelete) args.push("--delete")
+  if (!execute) args.push("--dryrun")
   args.push(...extra)
   return args
 }

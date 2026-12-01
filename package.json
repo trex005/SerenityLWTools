@@ -24,7 +24,7 @@
     "test:shinys": "tsx --test lib/shinys*.test.ts lib/serenity-engine/shinys.test.ts scripts/migrate-shinys.test.ts",
     "test:converter": "tsx --test scripts/convert-tag-schema.test.ts",
     "test:date-scoped": "tsx --test lib/date-scoped-config.test.ts lib/local-event-operations.test.ts lib/event-operation-diff.test.ts",
-    "test:publish": "tsx --test lib/publish/canonical.test.ts",
+    "test:publish": "tsx --test lib/publish/*.test.ts",
     "download:configs": "node scripts/download-live-configs.mjs",
     "test:download-configs": "tsx --test scripts/download-live-configs.test.ts"
   },
