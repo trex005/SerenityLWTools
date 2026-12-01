@@ -108,7 +108,7 @@ against the bucket, so the bucket CORS config must allow the site origin:
 [
   {
     "AllowedOrigins": ["https://your-site-origin.example"],
-    "AllowedMethods": ["GET", "PUT"],
+    "AllowedMethods": ["GET", "HEAD", "PUT"],
     "AllowedHeaders": ["*"],
     "ExposeHeaders": ["ETag"]
   }
@@ -193,3 +193,21 @@ Run `npm run typecheck` and the relevant test suites before opening a PR.
 ## Download live configurations
 
 Use `npm run download:configs` to preview live `conf/` against `public/conf`. See [DOWNLOAD_CONFIGS.md](DOWNLOAD_CONFIGS.md) for explicit execution, conflict protection, backups, and existing AWS authentication. This tool downloads only and does not deploy content.
+
+## Tip media
+
+Command tip editing supports pasted, dropped, and selected image/video files up to
+100 MB each. Draft blobs stay in IndexedDB on the editing browser. Publish uploads
+referenced blobs before tips.json and checks that existing referenced media exists.
+If an upload fails, the tip draft remains available for retry. Unpublished media
+requires the original browser profile. Clearing site data removes these draft files.
+
+Media uses unique immutable keys under conf/{owning-tag}/media/. Saved root-relative
+references such as /conf/main/media/{id}-image.png work across domains and retain
+the owning tag when inherited. CONFIG_URL is applied only when rendering. The
+existing publish IAM PutObject permission covers these objects. CORS must also
+allow HEAD for checking already-published media. Media storage and bandwidth incur
+normal hosting charges. Draft blobs are retained locally for safe retries.
+
+The rich editor supports standard text, headings, lists, links, images and videos.
+Use Edit source for existing custom HTML layouts such as tables or styled embeds.

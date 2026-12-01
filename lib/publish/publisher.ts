@@ -1,3 +1,5 @@
+import { mediaPaths, readDraftMedia } from "@/lib/tip-media"
+import { putMediaObject, requireMediaObject } from "./s3"
 import { useEvents, acknowledgePublishedEvents } from "@/hooks/use-events"
 import { useTips } from "@/hooks/use-tips"
 import { createEmptyStoredEventOperations, mergePublishedAndStoredEventOperations } from "@/lib/local-event-operations"
@@ -118,6 +120,14 @@ export async function publishTagChanges(
           onFileDone?.(result)
           acknowledge(index, value)
           break
+        }
+
+        if (index === 2) {
+          for (const path of mediaPaths(value)) {
+            const blob = await readDraftMedia(path)
+            if (blob) await putMediaObject(target, joinKey(target, path.slice(1)), blob)
+            else await requireMediaObject(target, joinKey(target, path.slice(1)))
+          }
         }
 
         let archiveKey: string | undefined

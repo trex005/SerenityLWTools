@@ -1,3 +1,4 @@
+import { useTipMediaHtml } from "@/hooks/use-tip-media-html"
 /* eslint-disable @next/next/no-img-element */
 "use client"
 
@@ -442,12 +443,14 @@ function LazyHtmlContent({
     rootMargin: "200px 0px", // Load when within 200px of viewport
   })
 
+  const resolvedContent = useTipMediaHtml(sanitizeHtml(content, false))
+
   // Process the HTML to add lazy loading to images and defer video loading
   const processedHtml = useMemo(() => {
     if (!inView) return { __html: "" }
 
     const tempDiv = document.createElement("div")
-    tempDiv.innerHTML = sanitizeHtml(content)
+    tempDiv.innerHTML = resolvedContent
 
     // Add lazy loading to all images
     const images = tempDiv.querySelectorAll("img")
@@ -488,7 +491,7 @@ function LazyHtmlContent({
     })
 
     return { __html: tempDiv.innerHTML }
-  }, [content, inView, title])
+  }, [resolvedContent, inView, title])
 
   return (
     <div ref={ref} className="html-content">

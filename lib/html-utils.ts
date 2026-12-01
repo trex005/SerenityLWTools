@@ -1,3 +1,5 @@
+import DOMPurify from "dompurify"
+import { mediaPublicUrl } from "./tip-media"
 /**
  * HTML Utility Functions
  *
@@ -8,14 +10,18 @@
  * Sanitize HTML content to prevent XSS attacks
  * This is a simple implementation - in production, use a library like DOMPurify
  */
-export function sanitizeHtml(html: string): string {
+export function sanitizeHtml(html: string, resolveMedia = true): string {
   if (!html) return ""
 
   // Create a new div element
   const tempDiv = document.createElement("div")
 
   // Set the HTML content
-  tempDiv.innerHTML = html
+  tempDiv.innerHTML = DOMPurify.sanitize(html, { ADD_TAGS: ["video", "source"], ADD_ATTR: ["controls", "preload", "poster", "playsinline"], ADD_URI_SAFE_ATTR: [] })
+
+  tempDiv.querySelectorAll("img[src], video[src], source[src]").forEach(element => {
+    if (resolveMedia) element.setAttribute("src", mediaPublicUrl(element.getAttribute("src")!))
+  })
 
   // Get the sanitized HTML
   return tempDiv.innerHTML

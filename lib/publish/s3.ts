@@ -1,6 +1,7 @@
 import {
   CopyObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3"
@@ -106,3 +107,26 @@ export const archiveKeyFor = (key: string, stamp: string): string => {
 
 export const publishStamp = (date = new Date()): string =>
   date.toISOString().replace(/[:.]/g, "-")
+
+/** New media objects use unique keys and are never overwritten. */
+export async function putMediaObject(target: S3Target, key: string, blob: Blob): Promise<void> {
+  const client = clientFor(target)
+  try {
+    await client.send(new PutObjectCommand({
+      Bucket: target.bucket, Key: key, Body: new Uint8Array(await blob.arrayBuffer()),
+      ContentType: blob.type, IfNoneMatch: "*", CacheControl: "public, max-age=31536000, immutable",
+    }))
+  } catch (error) {
+    // A retry may find an object already uploaded with this unique draft key.
+    if ((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode !== 412) throw error
+  } finally { client.destroy() }
+}
+
+export async function requireMediaObject(target: S3Target, key: string): Promise<void> {
+  const client = clientFor(target)
+  try {
+    await client.send(new HeadObjectCommand({ Bucket: target.bucket, Key: key }))
+  } catch {
+    throw new Error(`Media is unavailable at ${key}. Add the original file again before publishing.`)
+  } finally { client.destroy() }
+}

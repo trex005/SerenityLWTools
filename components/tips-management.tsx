@@ -10,6 +10,9 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { lazy, Suspense } from "react"
+const TipRichEditor = lazy(() => import("@/components/tip-rich-editor").then(module => ({ default: module.TipRichEditor })))
+import { useTipMediaHtml } from "@/hooks/use-tip-media-html"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Edit2, Trash2, Copy, Check, X, Search, Link as LinkIcon, ZoomIn } from "lucide-react"
@@ -61,9 +64,9 @@ const createEmptyNewTip = (): NewTipState => ({
   adminOnly: false,
   canUseInBriefing: true,
   unlisted: false,
-  isHtml: false,
+  isHtml: true,
   altText: "",
-  type: "text",
+  type: "html",
   embedUrl: "",
 })
 
@@ -92,7 +95,7 @@ function TipTypeSelect({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="text">Text</SelectItem>
-        <SelectItem value="html">HTML</SelectItem>
+        <SelectItem value="html">Rich content</SelectItem>
         <SelectItem value="image">Image</SelectItem>
         <SelectItem value="embedded">Embedded Content</SelectItem>
       </SelectContent>
@@ -102,6 +105,7 @@ function TipTypeSelect({
 
 function TipFormFields({
   idPrefix,
+  tag,
   values,
   onValuesChange,
   renderOverridePill,
@@ -113,6 +117,7 @@ function TipFormFields({
   debounceMs = 3000,
 }: {
   idPrefix: string
+  tag: string
   values: TipFormFieldsState
   onValuesChange: (values: TipFormFieldsState) => void
   renderOverridePill?: (key: string) => React.ReactNode
@@ -123,6 +128,7 @@ function TipFormFields({
   showEmbedPreview?: boolean
   debounceMs?: number
 }) {
+  const [sourceMode, setSourceMode] = useState(false)
   const maybePill = (key: string) => (renderOverridePill ? renderOverridePill(key) : null)
   const [localValues, setLocalValues] = useState<TipFormFieldsState>(values)
   const debouncedValues = useDebounce(localValues, debounceMs)
@@ -322,14 +328,25 @@ function TipFormFields({
             Content
             {maybePill("content")}
           </Label>
-          <Textarea
-            id={`${idPrefix}-content`}
-            value={localValues.content}
-            onChange={(e) => updateLocalField("content", e.target.value)}
-            onBlur={() => commitNow()}
-            placeholder={contentPlaceholder}
-            className={contentMinHeightClass}
-          />
+          <label className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+            <input type="checkbox" checked={sourceMode} onChange={event => setSourceMode(event.target.checked)} />
+            Edit source (preserves custom HTML)
+          </label>
+          {sourceMode ? <Textarea value={localValues.content} onChange={event => {
+            const next = { ...localValues, content: event.target.value }
+            setLocalValues(next)
+            commitNow(next)
+          }} /> : <Suspense fallback={<p>Loading editor...</p>}><TipRichEditor
+            key={`${idPrefix}-${tag}`}
+            tag={tag}
+            content={localValues.content}
+            isHtml={localValues.type === "html"}
+            onChange={(html) => {
+              const next = { ...localValues, content: html, type: "html" as const }
+              setLocalValues(next)
+              commitNow(next)
+            }}
+          /></Suspense>}
         </div>
       )}
     </>
@@ -337,10 +354,11 @@ function TipFormFields({
 }
 
 function TipHtmlPreview({ html }: { html: string }) {
+  const resolvedHtml = useTipMediaHtml(sanitizeHtml(html, false))
   return (
     <div
-      className="text-sm break-words [&_*]:max-w-full [&_img]:max-w-full [&_video]:max-w-full [&_iframe]:max-w-full"
-      dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
+      className="html-content text-sm break-words [&_*]:max-w-full [&_img]:max-w-full [&_video]:max-w-full [&_iframe]:max-w-full"
+      dangerouslySetInnerHTML={{ __html: resolvedHtml }}
     />
   )
 }
@@ -710,6 +728,7 @@ export function TipsManagement({ forceRefresh }: { forceRefresh?: string }) {
 
               <TipFormFields
                 idPrefix="new-tip"
+                tag={newTipTargetTag || activeTag}
                 values={newTip}
                 onValuesChange={(nextValues) =>
                   setNewTip((prev) => {
@@ -923,6 +942,7 @@ export function TipsManagement({ forceRefresh }: { forceRefresh?: string }) {
                           )}
                           <TipFormFields
                             idPrefix={`edit-tip-${tip.id}`}
+                            tag={tipTargetTags[tip.id] ?? activeTag}
                             values={{
                               title: draft?.title ?? tip.title ?? "",
                               content: draft?.content ?? tip.content ?? "",
