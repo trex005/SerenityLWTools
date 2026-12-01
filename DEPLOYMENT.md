@@ -108,7 +108,7 @@ against the bucket, so the bucket CORS config must allow the site origin:
 [
   {
     "AllowedOrigins": ["https://your-site-origin.example"],
-    "AllowedMethods": ["GET", "HEAD", "PUT"],
+    "AllowedMethods": ["GET", "PUT"],
     "AllowedHeaders": ["*"],
     "ExposeHeaders": ["ETag"]
   }
@@ -206,7 +206,7 @@ Media uses unique immutable keys under conf/{owning-tag}/media/. Saved root-rela
 references such as /conf/main/media/{id}-image.png work across domains and retain
 the owning tag when inherited. CONFIG_URL is applied only when rendering. The
 existing publish IAM PutObject permission covers these objects. CORS must also
-allow HEAD for checking already-published media. Media storage and bandwidth incur
+allow GET for checking already-published media. Media storage and bandwidth incur
 normal hosting charges. Draft blobs are retained locally for safe retries.
 
 The rich editor supports standard text, headings, lists, links, images and videos.

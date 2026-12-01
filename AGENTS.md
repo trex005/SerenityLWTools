@@ -74,6 +74,6 @@
 - Document new env keys beside the code that needs them (`CONFIG_URL` overrides the conf base URL).
 
 - Publishing merges drafts against their saved baseline and current S3 content, uses conditional writes, and retires only confirmed draft snapshots. Events and tips record `editedAt` on editor changes.
-- Tip rich editing uses Tiptap with a source fallback for custom HTML. Media drafts live in IndexedDB, gated by the target tag's Command mode. Persist owning-tag root-relative /conf/{tag}/media/ references and resolve CONFIG_URL only for display. Upload referenced blobs before tips.json, check existing objects with HEAD, and preserve drafts after failures. Media keys are unique and immutable.
+- Tip rich editing uses Tiptap with a source fallback for custom HTML. Media drafts live in IndexedDB, gated by the target tag's Command mode. Persist owning-tag root-relative /conf/{tag}/media/ references and resolve CONFIG_URL only for display. Upload referenced blobs before tips.json, check existing objects with a one-byte GET, and preserve drafts after failures. Media keys are unique and immutable.
 - The tip editor offers Rich content and Embedded Content. Convert legacy text and image tips only when opening editable drafts, escaping plain text and incorporating legacy images into the rich body. Preserve published legacy records until saved.
 - Tip HTML source textareas use a readable monospace font, a 320px minimum height, half-viewport initial height, and vertical resizing.

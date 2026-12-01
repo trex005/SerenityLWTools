@@ -1,7 +1,6 @@
 import {
   CopyObjectCommand,
   GetObjectCommand,
-  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3"
@@ -125,7 +124,8 @@ export async function putMediaObject(target: S3Target, key: string, blob: Blob):
 export async function requireMediaObject(target: S3Target, key: string): Promise<void> {
   const client = clientFor(target)
   try {
-    await client.send(new HeadObjectCommand({ Bucket: target.bucket, Key: key }))
+    const response = await client.send(new GetObjectCommand({ Bucket: target.bucket, Key: key, Range: "bytes=0-0" }))
+    await response.Body?.transformToByteArray()
   } catch {
     throw new Error(`Media is unavailable at ${key}. Add the original file again before publishing.`)
   } finally { client.destroy() }
