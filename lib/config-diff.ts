@@ -26,7 +26,7 @@ export const computeDiffIndexForTag = async (
   effectiveTips: any[],
   tag: string,
 ): Promise<DiffIndex> => {
-  const eventLoader = await loadDateScopedConfiguration(tag, { includeStoredOperations: true })
+  const eventLoader = await loadDateScopedConfiguration(tag, { includeStoredOperations: true, includeShinysDrafts: true })
   const date = getAppTodayKey()
   const eventComposition = eventLoader.composeForDate(date)
   const parentEventComposition = eventLoader.composeLowerStackForDate(date)
@@ -86,7 +86,7 @@ export const computeDiffIndexForTag = async (
 export const fetchParentComposed = async (
   tag: string,
 ): Promise<{ tag: string; events: any[]; tips: any[] } | null> => {
-  const loader = await loadDateScopedConfiguration(tag, { includeStoredOperations: true })
+  const loader = await loadDateScopedConfiguration(tag, { includeStoredOperations: true, includeShinysDrafts: true })
   const parentTag = loader.parents[0] || null
   if (!parentTag) return null
   const lower = loader.composeLowerStackForDate(getAppTodayKey())

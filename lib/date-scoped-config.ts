@@ -18,11 +18,14 @@ import {
   type StoredEventOperations,
 } from "./scoped-storage"
 
-const CONFIG_URL = process.env.CONFIG_URL || ""
+import { buildDateScopedConfigUrl } from "./config-url"
+import { applyStoredShinysDraft } from "./stored-shinys"
+export { buildDateScopedConfigUrl } from "./config-url"
 const SAFE_TAG = /^[a-z0-9_-]+$/
 const MAX_PARENTS = 32
 
 export type DateScopedLoadOptions = {
+  includeShinysDrafts?: boolean
   includeStoredOperations?: boolean
   includeAncestorStoredOperations?: boolean
   fetchImpl?: typeof fetch
@@ -44,14 +47,6 @@ const emptyOperations = (): NormalizedEventOperations => ({
   inheritedOverridesById: {},
   inheritedDeletedIds: [],
 })
-
-const withCacheBuster = (url: string): string => `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`
-
-export const buildDateScopedConfigUrl = (segment: string): string => {
-  const normalizedSegment = segment.replace(/^\/+/, "")
-  const base = CONFIG_URL ? CONFIG_URL.replace(/\/$/, "") : "/conf"
-  return withCacheBuster(`${base}/${normalizedSegment}`)
-}
 
 const fetchJson = async (
   segment: string,
@@ -186,16 +181,15 @@ const loadLayer = async (
   const stored = useStored
     ? (options.readStoredOperations ?? readStoredEventOperations)(tag)
     : null
-  return { tag, config, eventOperations: mergeStoredEventOperations(published, stored) }
+  return { tag, config: options.includeShinysDrafts ? applyStoredShinysDraft(tag, config) : config, eventOperations: mergeStoredEventOperations(published, stored) }
 }
 
-export const loadDateScopedConfiguration = async (
+export const loadConfigLayers = async (
   leafTag: string,
-  options: DateScopedLoadOptions = {},
-): Promise<DateScopedConfiguration> => {
+  fetchImpl: typeof fetch = fetch,
+) => {
   const tag = sanitizeTag(leafTag)
   if (!tag || tag !== leafTag || !SAFE_TAG.test(tag)) throw new Error(`Unsafe leaf tag ${JSON.stringify(leafTag)}`)
-  const fetchImpl = options.fetchImpl ?? fetch
   const leafConfig = requireObject(await fetchJson(`${tag}/conf.json`, "config", fetchImpl), `Configuration for ${JSON.stringify(tag)}`)
   const parents = validateExplicitParents(leafConfig, tag)
 
@@ -210,10 +204,19 @@ export const loadDateScopedConfiguration = async (
   }))
 
   const rootToLeaf = [...parents].reverse().concat(tag)
-  const layers = await Promise.all(rootToLeaf.map((layerTag) => loadLayer(
+  return rootToLeaf.map((tag) => ({ tag, config: configsByTag.get(tag)! }))
+}
+
+export const loadDateScopedConfiguration = async (
+  tag: string,
+  options: DateScopedLoadOptions = {},
+): Promise<DateScopedConfiguration> => {
+  const configs = await loadConfigLayers(tag, options.fetchImpl)
+  const parents = configs.slice(0, -1).map((layer) => layer.tag).reverse()
+  const layers = await Promise.all(configs.map(({ tag: layerTag, config }) => loadLayer(
     layerTag,
-    configsByTag.get(layerTag)!,
-    { ...options, fetchImpl },
+    config,
+    options,
     layerTag === tag,
   )))
   const composeForDate = (date: string): DateComposition => composeEventsForDate({ layers, localTag: tag, date })

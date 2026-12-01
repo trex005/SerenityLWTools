@@ -53,12 +53,12 @@ const loadBaseBundleForTag = async (tag: string, force = false): Promise<TagBund
 }
 
 export const loadEventForTag = async (tag: string, eventId: string) => {
-  const loaded = await loadDateScopedConfiguration(tag, { includeStoredOperations: true })
+  const loaded = await loadDateScopedConfiguration(tag, { includeStoredOperations: true, includeShinysDrafts: true })
   return loaded.composeForDate(getAppTodayKey()).events.find((event) => event.id === eventId) || null
 }
 
 export const saveEventForTag = async (tag: string, eventData: any) => {
-  const loaded = await loadDateScopedConfiguration(tag)
+  const loaded = await loadDateScopedConfiguration(tag, { includeShinysDrafts: true })
   const date = getAppTodayKey()
   const effective = loaded.composeForDate(date)
   const lower = loaded.composeLowerStackForDate(date)
@@ -78,7 +78,7 @@ export const saveEventForTag = async (tag: string, eventData: any) => {
 }
 
 export const deleteEventForTag = async (tag: string, eventId: string) => {
-  const loaded = await loadDateScopedConfiguration(tag, { includeStoredOperations: true })
+  const loaded = await loadDateScopedConfiguration(tag, { includeStoredOperations: true, includeShinysDrafts: true })
   const effective = loaded.composeForDate(getAppTodayKey())
   const publishedOwned = Object.prototype.hasOwnProperty.call(
     loaded.layers[loaded.layers.length - 1].eventOperations!.ownedEventsById,

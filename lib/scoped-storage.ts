@@ -4,7 +4,7 @@ import { createJSONStorage, type StateStorage } from "zustand/middleware"
 import { getActiveTag, sanitizeTag } from "./config-tag"
 
 const STORAGE_PREFIX = "lw-tools"
-const DEFAULT_DATA_KEYS = ["events", "tips"] as const
+const DEFAULT_DATA_KEYS = ["events", "tips", "shinys"] as const
 
 type StorageSuffixes = {
   events: string
@@ -446,3 +446,31 @@ export const writeStoredTipOverrides = (tag: string, snapshot: StoredOverrideSna
 }
 
 export type { StoredOverrideSnapshot }
+
+export function acknowledgeShinysDraft(tag: string, published: import("./shinys-draft").ShinysDraft) {
+  const storage = getClientStorage()
+  const key = buildKeyForTag(tag, "shinys")
+  if (!storage || storage.getItem(key) !== JSON.stringify(published)) return
+  storage.removeItem(key)
+  window.dispatchEvent(new CustomEvent("shinys-published", { detail: { tag } }))
+}
+
+export function writeShinysDraft(tag: string, draft: import("./shinys-draft").ShinysDraft, events?: StoredEventOperations) {
+  const storage = getClientStorage()
+  if (!storage || !isCurrentTagInAdminMode() || !isAdminModeEnabledForTag(tag)) {
+    throw new Error(`Command access for ${tag} is required to save SHINYs settings.`)
+  }
+  const key = buildKeyForTag(tag, "shinys")
+  const previous = storage.getItem(key)
+  if (Object.keys(draft).length) storage.setItem(key, JSON.stringify(draft))
+  else storage.removeItem(key)
+  if (events) {
+    try {
+      storage.setItem(buildKeyForTag(tag, "events"), JSON.stringify({ state: { eventOperations: events }, version: 2 }))
+    } catch (error) {
+      if (previous === null) storage.removeItem(key)
+      else storage.setItem(key, previous)
+      throw error
+    }
+  }
+}

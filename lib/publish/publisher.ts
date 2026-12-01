@@ -1,4 +1,6 @@
 import { buildChildDeltaFiles } from "@/lib/config-fetcher"
+import { acknowledgeShinysDraft } from "@/lib/scoped-storage"
+import { readStoredShinysDraft } from "@/lib/stored-shinys"
 import { canonicalJson } from "./canonical"
 import { archiveKeyFor, copyObject, fetchRemoteJson, joinKey, putJsonObject, publishStamp, type S3Target } from "./s3"
 
@@ -30,9 +32,11 @@ export async function planPublish(
   target: Omit<S3Target, "accessKeyId" | "secretAccessKey">,
   tag: string,
   effectiveTips: unknown[],
-): Promise<{ files: { path: string; value: unknown }[] }> {
-  const deltas = (await buildChildDeltaFiles([], effectiveTips, tag)) as unknown as DeltaBundle
+) {
+  const shinysDraft = readStoredShinysDraft(tag)
+  const deltas = (await buildChildDeltaFiles([], effectiveTips, tag, shinysDraft)) as unknown as DeltaBundle
   return {
+    shinysDraft,
     files: [
       { path: `conf/${tag}/conf.json`, value: deltas.config },
       { path: `conf/${tag}/events.json`, value: deltas.events },
@@ -55,7 +59,7 @@ export async function publishTagChanges(
   onFileDone?: (result: PublishFileResult) => void,
 ): Promise<PublishSummary> {
   const stamp = publishStamp()
-  const { files } = await planPublish(target, tag, effectiveTips)
+  const { files, shinysDraft } = await planPublish(target, tag, effectiveTips)
 
   const results: PublishFileResult[] = []
 
@@ -96,6 +100,10 @@ export async function publishTagChanges(
       onFileDone?.(result)
     }
   }
+
+  const rotationPublished = ["conf.json", "events.json"].every(name =>
+    results.some(result => result.path === `conf/${tag}/${name}` && result.status !== "error"))
+  if (shinysDraft && rotationPublished) acknowledgeShinysDraft(tag, shinysDraft)
 
   return {
     stamp,

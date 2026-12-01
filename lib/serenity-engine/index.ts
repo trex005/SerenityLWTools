@@ -1,7 +1,8 @@
 import { ENGINE_VERSION } from "./core"
 import { generateDailyReminders, generateDailyRemindersFromLayers } from "./reports/reminders"
 import { generateAgenda, generateAgendaFromLayers } from "./reports/agenda"
-import { composeConfiguration, composeEventsForDate } from "./composition"
+import { composeConfiguration, composeEventsForDate, shinysForDate } from "./composition"
+import { calculateShinysSnapshot } from "./shinys"
 import { normalizeEventOperations, validateNormalizedEventOperations } from "./event-operations"
 import { SerenityEngineError } from "./errors"
 import { nextScheduleOccurrence } from "./schedule"
@@ -34,11 +35,23 @@ type EngineRequest = {
 } | {
   operation: "normalize-event-operations"
   input: { document: unknown }
+} | {
+  operation: "shinys-for-date"
+  input: Parameters<typeof shinysForDate>[0]
+} | {
+  operation: "calculate-shinys-snapshot"
+  input: {
+    serverId: number
+    groups: Parameters<typeof calculateShinysSnapshot>[1]
+    servers: Parameters<typeof calculateShinysSnapshot>[2]
+  }
 }
 
 export {
+  calculateShinysSnapshot,
   composeConfiguration,
   composeEventsForDate,
+  shinysForDate,
   ENGINE_VERSION,
   generateAgenda,
   generateAgendaFromLayers,
@@ -53,40 +66,31 @@ export type { EventOperation, EventOperationsDocument, NormalizedEventOperations
 export { SerenityEngineError } from "./errors"
 export type { SerenityEngineErrorCode } from "./errors"
 
+function dispatch(request: EngineRequest) {
+  switch (request.operation) {
+    case "daily-reminders": return generateDailyReminders(request.input)
+    case "agenda": return generateAgenda(request.input)
+    case "compose": return composeConfiguration(request.input.layers)
+    case "compose-events-for-date": return composeEventsForDate(request.input)
+    case "agenda-from-layers": return generateAgendaFromLayers(request.input)
+    case "daily-reminders-from-layers": return generateDailyRemindersFromLayers(request.input)
+    case "normalize-event-operations": return normalizeEventOperations(request.input.document)
+    case "schedule-next":
+      return nextScheduleOccurrence(request.input.schedule, request.input.nowMs, request.input.includeActiveWindow)
+    case "shinys-for-date": return shinysForDate(request.input)
+    case "calculate-shinys-snapshot":
+      return calculateShinysSnapshot(request.input.serverId, request.input.groups, request.input.servers)
+    default: throw new Error(`Unsupported Serenity engine operation ${JSON.stringify((request as EngineRequest).operation)}`)
+  }
+}
+
 export const invoke = (requestJson: string): string => {
   try {
     const request = JSON.parse(requestJson) as EngineRequest
-    if (!request?.input || ![
-      "daily-reminders",
-      "agenda",
-      "compose",
-      "schedule-next",
-      "compose-events-for-date",
-      "agenda-from-layers",
-      "daily-reminders-from-layers",
-      "normalize-event-operations",
-    ].includes(request.operation)) {
+    if (!request?.input) {
       throw new Error(`Unsupported Serenity engine operation ${JSON.stringify(request?.operation)}`)
     }
-    const result = request.operation === "daily-reminders"
-      ? generateDailyReminders(request.input)
-      : request.operation === "agenda"
-        ? generateAgenda(request.input)
-        : request.operation === "compose"
-          ? composeConfiguration(request.input.layers)
-          : request.operation === "compose-events-for-date"
-            ? composeEventsForDate(request.input)
-            : request.operation === "agenda-from-layers"
-              ? generateAgendaFromLayers(request.input)
-              : request.operation === "daily-reminders-from-layers"
-                ? generateDailyRemindersFromLayers(request.input)
-                : request.operation === "normalize-event-operations"
-                  ? normalizeEventOperations(request.input.document)
-                  : nextScheduleOccurrence(
-                      request.input.schedule,
-                      request.input.nowMs,
-                      request.input.includeActiveWindow,
-                    )
+    const result = dispatch(request)
     return JSON.stringify({
       ok: true,
       engineVersion: ENGINE_VERSION,

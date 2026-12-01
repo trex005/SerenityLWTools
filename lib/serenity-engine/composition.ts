@@ -1,4 +1,6 @@
-import { dateKeyToDay } from "./core"
+import { dateKeyToDay, eventOccursOnDate, weekdayForDateKey } from "./core"
+import { legacyShinysPhase } from "../shinys-migration"
+import { materializeShinysEvent, resolveShinysSettings, shinysPhaseServers } from "./shinys"
 import {
   applyJsonPointerOverride,
   validateNormalizedEventOperations,
@@ -106,6 +108,12 @@ export type DateComposition = {
   localOwnedIds: string[]
 }
 
+const managedPhase = (event: JsonObject | undefined) => {
+  if (!event) return undefined
+  const phase = event.shinysPhase ?? legacyShinysPhase(event.id)
+  return phase === 0 || phase === 1 || phase === 2 ? phase : undefined
+}
+
 const assertTagMetadata = (value: unknown, tag: string, context: string): Record<string, unknown> => {
   if (!isObject(value)) throw new Error(`${context} metadata for tag ${JSON.stringify(tag)} must be an object`)
   return value
@@ -159,6 +167,7 @@ export const composeEventsForDate = ({
   }
 
   const activeSourceTags: string[] = []
+  const shinys = resolveShinysSettings(layers)
   const effectiveEvents: Record<string, JsonObject> = Object.create(null)
   const sourceTagById: Record<string, string> = Object.create(null)
   for (const layer of layers) {
@@ -182,15 +191,17 @@ export const composeEventsForDate = ({
     }
     const active = layer.tag === effectiveLocalTag || (dateKeyToDay(start) <= dateKeyToDay(date)
       && (!end || dateKeyToDay(date) <= dateKeyToDay(end)))
-    if (!active) continue
-    activeSourceTags.push(layer.tag)
+    // Managed rotation templates follow the selected alliance's lifetime.
+    if (!active && !shinys.snapshot) continue
+    if (active) activeSourceTags.push(layer.tag)
     const operations = validateNormalizedEventOperations(layer.eventOperations ?? emptyOperations())
     const operationCount = Object.keys(operations.ownedEventsById).length
       + Object.keys(operations.inheritedOverridesById).length
       + operations.inheritedDeletedIds.length
     if (operationCount > 10_000) engineError("LIMIT_EXCEEDED", `Event layer ${JSON.stringify(layer.tag)} exceeds 10000 operations`)
-    const lowerIds = new Set(Object.keys(effectiveEvents))
+    const lowerIds = new Set(Object.keys(effectiveEvents).filter(id => active || managedPhase(effectiveEvents[id]) !== undefined))
     for (const [id, event] of Object.entries(operations.ownedEventsById)) {
+      if (!active && managedPhase(event) === undefined) continue
       effectiveEvents[id] = clone(event)
       sourceTagById[id] = layer.tag
     }
@@ -204,6 +215,13 @@ export const composeEventsForDate = ({
       }
     }
   }
+  if (shinys.snapshot) {
+    const localStartDate = tagConfig.tags[effectiveLocalTag].startDate
+    for (const [id, event] of Object.entries(effectiveEvents)) {
+      const phase = managedPhase(event)
+      if (phase !== undefined) effectiveEvents[id] = materializeShinysEvent(event, phase, effectiveLocalTag, localStartDate, shinys)
+    }
+  }
   return {
     tagConfig,
     events: Object.values(effectiveEvents),
@@ -211,4 +229,20 @@ export const composeEventsForDate = ({
     sourceTagById,
     localOwnedIds: Object.entries(sourceTagById).filter(([, tag]) => tag === effectiveLocalTag).map(([id]) => id),
   }
+}
+
+export function shinysForDate(input: Parameters<typeof composeEventsForDate>[0]): { servers: number[] } {
+  const { tagConfig, events } = composeEventsForDate(input)
+  const settings = resolveShinysSettings(input.layers)
+  const weekday = weekdayForDateKey(input.date)
+  const servers = new Set<number>()
+  for (const event of events) {
+    const phase = managedPhase(event)
+    if (phase === undefined || event.archived || !eventOccursOnDate(event, input.date, tagConfig)) continue
+    const dateOverride = (event.dateOverrides as Record<string, JsonObject> | undefined)?.[input.date]
+    const variation = (event.variations as Record<string, JsonObject> | undefined)?.[weekday]
+    if (dateOverride?.hidden === true || variation?.hidden === true) continue
+    for (const id of shinysPhaseServers(settings, phase)) servers.add(id)
+  }
+  return { servers: [...servers].sort((a, b) => a - b) }
 }

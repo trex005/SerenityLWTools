@@ -547,7 +547,7 @@
       "kind": "owned",
       "event": {
         "id": "2a5daed2-47ba-4f1e-9995-22eaa753d57a",
-        "title": "SHINYs: 1894,1897-1898,1914-1915,1920",
+        "title": "SHINYs in 1893-1894, 1897-1898, 1914-1915, 1920",
         "description": "",
         "remindTomorrow": false,
         "remindEndOfDay": false,
@@ -569,6 +569,10 @@
         "archived": false,
         "recurrence": {
           "type": "days",
+          "startTag": "server1901",
+          "startOffset": 2,
+          "onPeriods": 1,
+          "offPeriods": 2,
           "daysOfWeek": [
             "sunday",
             "monday",
@@ -577,20 +581,17 @@
             "thursday",
             "friday",
             "saturday"
-          ],
-          "onPeriods": 1,
-          "offPeriods": 2,
-          "startTag": "server1901",
-          "startOffset": 311
+          ]
         },
-        "order_value": 10
+        "order_value": 10,
+        "shinysPhase": 0
       }
     },
     {
       "kind": "owned",
       "event": {
         "id": "348bd1b9-9b62-43ac-89a9-b19e4cc21c91",
-        "title": "SHINYs: 1899-1900,1902,1905-1906,1910-1912,1916-1917",
+        "title": "SHINYs in 1899-1900, 1902, 1904-1906, 1910-1912, 1916-1917, 1921",
         "description": "",
         "remindTomorrow": false,
         "remindEndOfDay": false,
@@ -612,6 +613,10 @@
         "archived": false,
         "recurrence": {
           "type": "days",
+          "startTag": "server1901",
+          "startOffset": 0,
+          "onPeriods": 1,
+          "offPeriods": 2,
           "daysOfWeek": [
             "sunday",
             "monday",
@@ -620,20 +625,17 @@
             "thursday",
             "friday",
             "saturday"
-          ],
-          "onPeriods": 1,
-          "offPeriods": 2,
-          "startTag": "server1901",
-          "startOffset": 312
+          ]
         },
-        "order_value": 10
+        "order_value": 10,
+        "shinysPhase": 1
       }
     },
     {
       "kind": "owned",
       "event": {
         "id": "7bc581e0-a47e-4fa8-8ac3-5f0ddcbff8e6",
-        "title": "SHINYs: 1895-1896,1903,1907-1909,1913,1918-1919",
+        "title": "SHINYs in 1895-1896, 1903, 1907-1909, 1913, 1918-1919, 1922-1924",
         "description": "",
         "remindTomorrow": false,
         "remindEndOfDay": false,
@@ -655,6 +657,10 @@
         "archived": false,
         "recurrence": {
           "type": "days",
+          "startTag": "server1901",
+          "startOffset": 1,
+          "onPeriods": 1,
+          "offPeriods": 2,
           "daysOfWeek": [
             "sunday",
             "monday",
@@ -663,13 +669,10 @@
             "thursday",
             "friday",
             "saturday"
-          ],
-          "onPeriods": 1,
-          "offPeriods": 2,
-          "startTag": "server1901",
-          "startOffset": 310
+          ]
         },
-        "order_value": 10
+        "order_value": 10,
+        "shinysPhase": 2
       }
     },
     {

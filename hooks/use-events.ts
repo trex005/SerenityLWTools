@@ -198,7 +198,7 @@ export const useEvents = create<EventsState>()(
           if (forceRefresh) clearConfigCache()
           const activeTag = getActiveTag()
           const localOperationsEnabled = useAdminStore.getState().adminMode || isAdminModeEnabledForTag(activeTag)
-          const loaded = await loadDateScopedConfiguration(activeTag)
+          const loaded = await loadDateScopedConfiguration(activeTag, { includeShinysDrafts: localOperationsEnabled })
           const date = getAppTodayKey()
           const remote = loaded.composeForDate(date)
           const lower = loaded.composeLowerStackForDate(date)

@@ -120,7 +120,42 @@ For local testing use `http://localhost:3000` as the origin.
 If the site is served from the same bucket that hosts `conf/`, no CORS is
 needed for reads but PUT/COPY still require the CORS rule above.
 
+## Releasing SHINYs data
+
+The global inputs are `conf/servers.json` (server IDs and opening timestamps) and
+`conf/server_groups.json` (inclusive numeric pairs such as `[[933,1060]]`).
+They are separate from the three files managed by each tag's Publish dialog.
+
+1. Work from the current production tag documents and the intended server data.
+   Run `npm run migrate:shinys -- --conf-dir <conf-directory>` to preview the
+   files the migration would change. Add `--apply` to migrate those local
+   documents. Command's rotation preview shows the group and skipped IDs.
+2. After release review, compare each global file with its S3 object. For each
+   changed object, first copy the existing object, if present, to
+   `archive/conf/<filename>.<ISO-datetime>.json`, following the tag publisher's
+   archive convention. Upload only the two reviewed global JSON files to their
+   original keys with content type `application/json`. Invalidate those exact
+   CloudFront paths and verify both are readable at the site's config base URL.
+3. Release the application through the guarded source deploy. In Command, enter
+   home server 996 for `main` and 1901 for `server1901`. Preview, save, and publish
+   each tag. Check a descendant's Agenda and briefing for three consecutive
+   dates. Existing snapshots remain in effect until their owner saves and publishes
+   a refresh. Parent exclusions take effect on the next configuration load.
+
 ## Serenity engine artifact (LWMinions compatibility)
+
+Use the engine's `shinys-for-date` operation with the same normalized
+root-to-leaf `layers` as `agenda-from-layers`, the alliance's `localTag`,
+and its UTC−2 calendar `date` (`YYYY-MM-DD`). The result is
+`{ "servers": [/* numeric IDs */] }` and is empty before the alliance starts.
+For example, a consumer of the trusted engine can call:
+
+```js
+const request = { operation: "shinys-for-date", input: { layers, localTag: "996serenity", date: "2026-12-01" } }
+const response = JSON.parse(LWSerenityEngine.invoke(JSON.stringify(request)))
+if (!response.ok) throw new Error(response.error)
+const serverIds = response.result.servers
+```
 
 All schedule math lives in `lib/serenity-engine/`, compiled by:
 

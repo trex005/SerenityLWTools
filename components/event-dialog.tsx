@@ -63,6 +63,7 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
 
   // Check if we're editing an existing event
   const isEditing = !!event
+  const managedShinys = Number.isInteger(event?.shinysPhase)
 
   // Days of the week
   const days = useMemo(
@@ -124,9 +125,9 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
               sourceEvent.recurrence.daysOfWeek && sourceEvent.recurrence.daysOfWeek.length > 0
                 ? [...sourceEvent.recurrence.daysOfWeek]
                 : ["monday"],
-            startDate:
-              sourceEvent.recurrence.startDate ??
-              formatInAppTimezone(new Date(2025, 0, 5), "yyyy-MM-dd"),
+            ...(!Number.isInteger(sourceEvent.shinysPhase) && {
+              startDate: sourceEvent.recurrence.startDate ?? formatInAppTimezone(new Date(2025, 0, 5), "yyyy-MM-dd"),
+            }),
           }
         : {
             type: "days",
@@ -671,10 +672,12 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
                 id="title"
                 name="title"
                 value={formData.title}
+                readOnly={managedShinys}
                 onChange={handleInputChange}
                 placeholder="Enter event title"
                 required
               />
+              {managedShinys && <p className="text-xs text-muted-foreground">Edit the server list in the Command SHINYs editor.</p>}
             </div>
 
             {/* Tabs for Common Settings, Recurrence, and Day-specific Settings */}
@@ -702,6 +705,7 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
                     <div className="flex items-center space-x-2">
                       <Switch
                         id="isAllDay"
+                        disabled={managedShinys}
                         checked={formData.isAllDay}
                         onCheckedChange={(checked) => handleAllDayToggle(checked)}
                       />
@@ -822,13 +826,17 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
                 <div className="space-y-4">
                   <h3 className="text-lg font-medium">Frequency</h3>
                   <div className="grid gap-2">
-                    <RecurrenceEditor
-                      value={formData.recurrence}
-                      onChange={handleRecurrenceChange}
-                      isNewEvent={!isEditing}
-                      tagConfig={tagConfig ?? {}}
-                      activeTag={selectedTag || activeTag}
-                    />
+                    {managedShinys ? (
+                      <p className="text-sm">Every three days, starting on alliance day {1 + (formData.recurrence?.startOffset ?? 0)}.</p>
+                    ) : (
+                      <RecurrenceEditor
+                        value={formData.recurrence}
+                        onChange={handleRecurrenceChange}
+                        isNewEvent={!isEditing}
+                        tagConfig={tagConfig ?? {}}
+                        activeTag={selectedTag || activeTag}
+                      />
+                    )}
                   </div>
                 </div>
 

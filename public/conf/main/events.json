@@ -824,7 +824,7 @@
       "event": {
         "id": "dfb867b9-9ffc-4a60-baf2-bd89a1d18681",
         "archived": false,
-        "title": "SHINYs in 933-936, 944-947, 958-961, 970-973, 982-986, 994,995, 1003-1006, 1013-1017, 1023-1026, 1033-1036, 1043-1044",
+        "title": "SHINYs in 933-936, 944-947, 958-961, 970-973, 982-986, 994-995, 1003-1006, 1013-1017, 1023-1026, 1033-1036, 1043-1044, 1051-1054, 1059-1060",
         "description": "",
         "isAllDay": true,
         "startTime": "09:00",
@@ -841,6 +841,10 @@
         "variations": {},
         "recurrence": {
           "type": "days",
+          "startTag": "main",
+          "startOffset": 2,
+          "onPeriods": 1,
+          "offPeriods": 2,
           "daysOfWeek": [
             "sunday",
             "monday",
@@ -849,18 +853,13 @@
             "thursday",
             "friday",
             "saturday"
-          ],
-          "interval": 3,
-          "onPeriods": 1,
-          "offPeriods": 2,
-          "startTag": "main",
-          "startOffset": 155,
-          "startDate": "2025-01-05"
+          ]
         },
         "dateIncludeOverrides": {},
         "includeOnWebsite": true,
         "order_value": 9,
-        "includeInBriefing": true
+        "includeInBriefing": true,
+        "shinysPhase": 1
       }
     },
     {
@@ -868,7 +867,7 @@
       "event": {
         "id": "7662a10a-144e-4dc5-8ae7-4c8af78b9e12",
         "archived": false,
-        "title": "SHINYs in 937-941, 948-951, 962-965, 974-976, 987-989, 997-999, 1007-1010, 1018-1019, 1027-1028, 1037-1038, 1045-1046",
+        "title": "SHINYs in 937-941, 948-951, 962-965, 974-976, 987-989, 997-999, 1007-1010, 1018-1019, 1027-1028, 1037-1038, 1045-1046, 1055",
         "description": "",
         "isAllDay": true,
         "startTime": "09:00",
@@ -885,6 +884,10 @@
         "variations": {},
         "recurrence": {
           "type": "days",
+          "startTag": "main",
+          "startOffset": 0,
+          "onPeriods": 1,
+          "offPeriods": 2,
           "daysOfWeek": [
             "sunday",
             "monday",
@@ -893,18 +896,13 @@
             "thursday",
             "friday",
             "saturday"
-          ],
-          "interval": 3,
-          "onPeriods": 1,
-          "offPeriods": 2,
-          "startTag": "main",
-          "startOffset": 153,
-          "startDate": "2025-01-05"
+          ]
         },
         "dateIncludeOverrides": {},
         "includeOnWebsite": true,
         "order_value": 9,
-        "includeInBriefing": true
+        "includeInBriefing": true,
+        "shinysPhase": 2
       }
     },
     {
@@ -912,7 +910,7 @@
       "event": {
         "id": "e5263084-2b0f-4289-9ed1-ede774a62176",
         "archived": false,
-        "title": "SHINYs in 942-943,952-957,966-969,977-981,990-993,1000-1002,1011-1012,1020-1022,1029-1032,1039-1042,1047-1050",
+        "title": "SHINYs in 942-943, 952-957, 966-969, 977-981, 990-993, 1000-1002, 1011-1012, 1020-1022, 1029-1032, 1039-1042, 1047-1050, 1056-1058",
         "description": "",
         "isAllDay": true,
         "startTime": "09:00",
@@ -929,6 +927,10 @@
         "variations": {},
         "recurrence": {
           "type": "days",
+          "startTag": "main",
+          "startOffset": 1,
+          "onPeriods": 1,
+          "offPeriods": 2,
           "daysOfWeek": [
             "sunday",
             "monday",
@@ -937,20 +939,15 @@
             "thursday",
             "friday",
             "saturday"
-          ],
-          "interval": 3,
-          "onPeriods": 1,
-          "offPeriods": 2,
-          "startTag": "main",
-          "startOffset": 154,
-          "startDate": "2025-01-05"
+          ]
         },
         "dateIncludeOverrides": {
           "2025-07-05": true
         },
         "includeOnWebsite": true,
         "order_value": 9,
-        "includeInBriefing": true
+        "includeInBriefing": true,
+        "shinysPhase": 0
       }
     },
     {

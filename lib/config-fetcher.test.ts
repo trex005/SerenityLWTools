@@ -129,6 +129,114 @@ test("buildChildDeltaFiles exports merged leaf operations as schema version 2", 
   assert.deepEqual(output.config.parents, ["middle", "main"])
 })
 
+test("SHINYs drafts stay scoped to the authorized tag and publish its leaf config", async () => {
+  resetPayloads()
+  const { clearConfigCache, buildChildDeltaFiles, fetchEventsForDate } = await modulePromise
+  const { writeShinysDraft } = await import("./scoped-storage")
+  const { applyStoredShinysDraft } = await import("./stored-shinys")
+  clearConfigCache()
+  assert.throws(() => writeShinysDraft("leaf", { serverId: 996 }), /Command/)
+  localStorage.setItem("lw-tools:leaf:adminMode", "true")
+  localStorage.setItem("lw-tools:middle:adminMode", "true")
+  localStorage.setItem("lw-tools:middle:hasAdminAccess", "true")
+  writeShinysDraft("middle", { serverId: 996 })
+  writeShinysDraft("leaf", { excludedServers: [999] })
+  assert.deepEqual(applyStoredShinysDraft("middle", {}), { shinys: { serverId: 996 } })
+  const leaf = await buildChildDeltaFiles([], [], "leaf")
+  assert.deepEqual(leaf.config.shinys, { excludedServers: [999] })
+  assert.deepEqual(leaf.config.tags, (payloads["leaf/conf.json"] as any).tags)
+  const published = await fetchEventsForDate("leaf", "2025-07-01")
+  assert.equal(published.tagConfig.shinys, undefined)
+  localStorage.removeItem("lw-tools:leaf:adminMode")
+  assert.deepEqual(applyStoredShinysDraft("middle", {}), {})
+})
+
+test("publish upgrades only owned handwritten SHINYs templates using published ancestors and the tag draft", async () => {
+  resetPayloads()
+  const { clearConfigCache } = await modulePromise
+  const { planPublish } = await import("./publish/publisher")
+  clearConfigCache()
+  localStorage.setItem("lw-tools:leaf:adminMode", "true")
+  const publish = async () => {
+    const { files } = await planPublish({ region: "us-east-1", bucket: "fixture" }, "leaf", [])
+    return (files.find(file => file.path.endsWith("/events.json"))!.value as { operations: any[] }).operations
+  }
+  const inherited = { kind: "override", id: "event-1", set: { "/description": "Keep inherited edit" } }
+  const description = "Keep this authored description"
+  const legacy = owned("e5263084-2b0f-4289-9ed1-ede774a62176", "Old manual title", { description })
+  const ordinary = owned("unmanaged", "Other handwritten event")
+  payloads["leaf/events.json"] = doc([legacy, ordinary, inherited])
+  Object.assign(payloads["main/conf.json"] as object, { shinys: {
+    serverId: 10, snapshot: { group: [10, 14], phases: [[10, 11, 12, 13], [14], []], skipped: [] },
+  } })
+  localStorage.setItem("lw-tools:leaf:shinys", JSON.stringify({ serverId: 90 }))
+  assert.deepEqual(await publish(), [legacy, ordinary, inherited], "a different group has no usable snapshot")
+  localStorage.setItem("lw-tools:leaf:shinys", JSON.stringify({ excludedServers: [11] }))
+  const [upgraded, ...others] = await publish()
+  assert.equal(upgraded.event.title, "SHINYs in 12-13")
+  assert.equal(upgraded.event.shinysPhase, 0)
+  assert.equal(upgraded.event.description, description)
+  assert.equal(upgraded.event.recurrence.startTag, "leaf")
+  assert.equal(upgraded.event.recurrence.startOffset, 2)
+  assert.deepEqual(others, [ordinary, inherited])
+  payloads["leaf/events.json"] = doc([upgraded, ordinary, inherited])
+  localStorage.setItem("lw-tools:leaf:shinys", JSON.stringify({ excludedServers: [11, 12] }))
+  assert.equal((await publish())[0].event.title, "SHINYs in 13")
+})
+
+test("publish builds leaf config from the latest server response", async () => {
+  resetPayloads()
+  const { buildChildDeltaFiles, clearConfigCache } = await modulePromise
+  clearConfigCache()
+  await buildChildDeltaFiles([], [], "leaf")
+  Object.assign(payloads["leaf/conf.json"] as object, { brand: { name: "New brand" } })
+  const result = await buildChildDeltaFiles([], [], "leaf")
+  assert.deepEqual(result.config.brand, { name: "New brand" })
+})
+
+test("publish acknowledges only the same SHINYs draft after both config and events succeed", async t => {
+  const { clearConfigCache } = await modulePromise
+  const { publishTagChanges } = await import("./publish/publisher")
+  const { S3Client, GetObjectCommand } = await import("@aws-sdk/client-s3")
+  const target = { region: "us-east-1", bucket: "fixture", accessKeyId: "fixture", secretAccessKey: "fixture" }
+  const key = "lw-tools:leaf:shinys"
+  const original = JSON.stringify({ excludedServers: [12] })
+  const edited = JSON.stringify({ excludedServers: [13] })
+  const notices: string[] = []
+  Object.assign(window, { dispatchEvent: (event: CustomEvent) => {
+    if (event.type === "shinys-published") notices.push(event.detail.tag)
+    return true
+  } })
+  let failure = ""
+  const objects = new Map<string, string>()
+  t.mock.method(S3Client.prototype, "send", async (command: any) => {
+    const path = command.input.Key as string
+    if (failure && path.endsWith(failure)) throw new Error("simulated failure")
+    if (command instanceof GetObjectCommand) {
+      const body = objects.get(path)
+      if (!body) throw Object.assign(new Error(), { name: "NoSuchKey" })
+      return { Body: { transformToString: async () => body } }
+    }
+    if (command.input.Body) objects.set(path, command.input.Body)
+    return {}
+  })
+  for (const scenario of ["created", "unchanged", "changed draft", "events.json", "conf.json"]) {
+    resetPayloads()
+    clearConfigCache()
+    localStorage.setItem("lw-tools:leaf:adminMode", "true")
+    localStorage.setItem(key, original)
+    notices.length = 0
+    failure = scenario.endsWith(".json") ? scenario : ""
+    const result = await publishTagChanges(target, "leaf", [], file => {
+      if (file.path.endsWith("conf.json") && scenario === "changed draft") localStorage.setItem(key, edited)
+    })
+    const acknowledged = scenario === "created" || scenario === "unchanged"
+    assert.equal(result.failed, failure ? 1 : 0)
+    assert.equal(localStorage.getItem(key), acknowledged ? null : scenario === "changed draft" ? edited : original, scenario)
+    assert.deepEqual(notices, acknowledged ? ["leaf"] : [], scenario)
+  }
+})
+
 after(async () => {
   await new Promise((resolve) => setTimeout(resolve, 150))
   Reflect.deleteProperty(globalThis, "window")

@@ -16,6 +16,7 @@ export type Recurrence = {
 export type ScheduledEvent = {
   recurrence?: Recurrence
   dateIncludeOverrides?: Record<string, boolean>
+  shinysPhase?: unknown
 }
 
 const DATE_KEY = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -90,8 +91,12 @@ export const eventOccursOnDate = (
   tagConfig: TagConfig,
   adminModeView = false,
 ): boolean => {
-  if (!adminModeView && event.dateIncludeOverrides?.[targetDateKey] !== undefined) {
-    return event.dateIncludeOverrides[targetDateKey]
+  if (!adminModeView) {
+    const included = event.dateIncludeOverrides?.[targetDateKey]
+    if (included === false) return false
+    // A managed phase may be hidden, but its rotation determines every occurrence.
+    const managed = event.shinysPhase === 0 || event.shinysPhase === 1 || event.shinysPhase === 2
+    if (included === true && !managed) return true
   }
   const recurrence = event.recurrence
   if (!recurrence || (recurrence.type !== "days" && recurrence.type !== "weeks" && recurrence.type !== "month_end")) return false

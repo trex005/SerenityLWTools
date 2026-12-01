@@ -23,6 +23,7 @@ var LWSerenityEngine = (() => {
   __export(index_exports, {
     ENGINE_VERSION: () => ENGINE_VERSION,
     SerenityEngineError: () => SerenityEngineError,
+    calculateShinysSnapshot: () => calculateShinysSnapshot,
     composeConfiguration: () => composeConfiguration,
     composeEventsForDate: () => composeEventsForDate,
     generateAgenda: () => generateAgenda,
@@ -32,6 +33,7 @@ var LWSerenityEngine = (() => {
     invoke: () => invoke,
     nextScheduleOccurrence: () => nextScheduleOccurrence,
     normalizeEventOperations: () => normalizeEventOperations,
+    shinysForDate: () => shinysForDate,
     validateNormalizedEventOperations: () => validateNormalizedEventOperations
   });
 
@@ -93,8 +95,11 @@ var LWSerenityEngine = (() => {
     return inOnBlock && (!allowedWeekdays?.length || allowedWeekdays.includes(weekdayForDateKey(targetDateKey)));
   };
   var eventOccursOnDate = (event, targetDateKey, tagConfig, adminModeView = false) => {
-    if (!adminModeView && event.dateIncludeOverrides?.[targetDateKey] !== void 0) {
-      return event.dateIncludeOverrides[targetDateKey];
+    if (!adminModeView) {
+      const included = event.dateIncludeOverrides?.[targetDateKey];
+      if (included === false) return false;
+      const managed = event.shinysPhase === 0 || event.shinysPhase === 1 || event.shinysPhase === 2;
+      if (included === true && !managed) return true;
     }
     const recurrence = event.recurrence;
     if (!recurrence || recurrence.type !== "days" && recurrence.type !== "weeks" && recurrence.type !== "month_end") return false;
@@ -119,6 +124,115 @@ var LWSerenityEngine = (() => {
       return false;
     }
   };
+
+  // lib/shinys-migration.ts
+  var legacyPhases = /* @__PURE__ */ new Map([
+    ["dfb867b9-9ffc-4a60-baf2-bd89a1d18681", 1],
+    ["7662a10a-144e-4dc5-8ae7-4c8af78b9e12", 2],
+    ["e5263084-2b0f-4289-9ed1-ede774a62176", 0],
+    ["2a5daed2-47ba-4f1e-9995-22eaa753d57a", 0],
+    ["348bd1b9-9b62-43ac-89a9-b19e4cc21c91", 1],
+    ["7bc581e0-a47e-4fa8-8ac3-5f0ddcbff8e6", 2]
+  ]);
+  function legacyShinysPhase(id) {
+    return typeof id === "string" ? legacyPhases.get(id) : void 0;
+  }
+
+  // lib/serenity-engine/shinys.ts
+  var numericSort = (a, b) => a - b;
+  var isServerId = (value) => Number.isSafeInteger(value) && Number(value) > 0;
+  var isGroup = (value) => Array.isArray(value) && value.length === 2 && value.every(isServerId) && value[0] <= value[1];
+  var phaseOfDay = (day) => (day % 3 + 3) % 3;
+  var integerValue = (value) => typeof value === "number" || typeof value === "string" && /^\d+$/.test(value) ? Number(value) : NaN;
+  function calculateShinysSnapshot(serverId, groups, servers) {
+    if (!isServerId(serverId)) throw new Error("A positive integer server ID is required");
+    if (!Array.isArray(groups) || !groups.every(isGroup)) throw new Error("Invalid server group: expected [first, last] integer ranges");
+    if (!Array.isArray(servers)) throw new Error("Expected a server records array");
+    const matches = groups.filter(([first2, last2]) => first2 <= serverId && serverId <= last2);
+    if (matches.length !== 1) throw new Error(`Expected exactly one server group for server ${serverId}`);
+    const ordered = [...groups].sort(([first2], [otherFirst]) => first2 - otherFirst);
+    for (let index = 1; index < ordered.length; index++) {
+      if (ordered[index][0] <= ordered[index - 1][1]) throw new Error("Server groups overlap");
+    }
+    const [first, last] = matches[0];
+    if (last - first >= 1e4) throw new Error("Server group exceeds 10000 members");
+    const openingDays = /* @__PURE__ */ new Map();
+    for (const record of servers) {
+      if (!record) continue;
+      const id = integerValue(record.id);
+      if (!isServerId(id) || id < first || id > last) continue;
+      const opening = integerValue(record.timestamp);
+      if (!Number.isSafeInteger(opening) || opening <= 0 || !Number.isFinite(new Date(opening).getTime())) continue;
+      openingDays.set(id, Math.floor((opening - 72e5) / 864e5));
+    }
+    const phases = [[], [], []];
+    const skipped = [];
+    for (let id = first; id <= last; id++) {
+      const day = openingDays.get(id);
+      if (day === void 0) skipped.push(id);
+      else phases[phaseOfDay(day)].push(id);
+    }
+    return { group: [first, last], phases, skipped };
+  }
+  var isSnapshot = (value) => {
+    if (!isGroup(value?.group) || !Array.isArray(value.phases) || value.phases.length !== 3) return false;
+    const [first, last] = value.group;
+    const seen = /* @__PURE__ */ new Set();
+    for (const ids of [...value.phases, value.skipped]) {
+      if (!Array.isArray(ids)) return false;
+      for (const id of ids) {
+        if (!isServerId(id) || id < first || id > last || seen.has(id)) return false;
+        seen.add(id);
+      }
+    }
+    return seen.size === last - first + 1;
+  };
+  function resolveShinysSettings(layers) {
+    let serverId;
+    const explicit = /* @__PURE__ */ new Set();
+    const snapshots = [];
+    for (const layer of layers) {
+      const settings = layer.config?.shinys;
+      if (!settings) continue;
+      if (isServerId(settings.serverId)) serverId = settings.serverId;
+      if (Array.isArray(settings.excludedServers)) {
+        for (const id of settings.excludedServers) if (isServerId(id)) explicit.add(id);
+      }
+      if (isSnapshot(settings.snapshot)) snapshots.push(settings.snapshot);
+    }
+    const explicitlyExcludedServers = [...explicit].sort(numericSort);
+    if (serverId !== void 0) explicit.add(serverId);
+    const snapshot = snapshots.reverse().find(({ group }) => serverId !== void 0 && group[0] <= serverId && serverId <= group[1]);
+    return { serverId, snapshot, explicitlyExcludedServers, excludedServers: [...explicit].sort(numericSort) };
+  }
+  function formatShinysTitle(ids) {
+    const sorted = [...new Set(ids)].sort(numericSort);
+    if (!sorted.length) return "No SHINYs in this group today";
+    const ranges = [];
+    for (let index = 0; index < sorted.length; index++) {
+      const first = sorted[index];
+      while (sorted[index + 1] === sorted[index] + 1) index++;
+      const last = sorted[index];
+      ranges.push(first === last ? String(first) : `${first}-${last}`);
+    }
+    return `SHINYs in ${ranges.join(", ")}`;
+  }
+  var shinysPhaseServers = (settings, phase) => settings.snapshot?.phases[phase]?.filter((id) => !settings.excludedServers.includes(id)) ?? [];
+  function materializeShinysEvent(event, phase, localTag, localStartDate, settings) {
+    return {
+      ...event,
+      shinysPhase: phase,
+      title: formatShinysTitle(shinysPhaseServers(settings, phase)),
+      recurrence: {
+        type: "days",
+        startTag: localTag,
+        startOffset: phaseOfDay(phase - dateKeyToDay(localStartDate)),
+        onPeriods: 1,
+        offPeriods: 2,
+        daysOfWeek: ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+      }
+    };
+  }
 
   // lib/serenity-engine/event-operations.ts
   var own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
@@ -372,6 +486,11 @@ var LWSerenityEngine = (() => {
     }
     return { tagConfig: config, events: Object.values(events), tips: Object.values(tips) };
   };
+  var managedPhase = (event) => {
+    if (!event) return void 0;
+    const phase = event.shinysPhase ?? legacyShinysPhase(event.id);
+    return phase === 0 || phase === 1 || phase === 2 ? phase : void 0;
+  };
   var assertTagMetadata = (value, tag, context) => {
     if (!isObject2(value)) throw new Error(`${context} metadata for tag ${JSON.stringify(tag)} must be an object`);
     return value;
@@ -417,6 +536,7 @@ var LWSerenityEngine = (() => {
       tagConfig = deepMergeJson(tagConfig, layer.config ?? {});
     }
     const activeSourceTags = [];
+    const shinys = resolveShinysSettings(layers);
     const effectiveEvents = /* @__PURE__ */ Object.create(null);
     const sourceTagById = /* @__PURE__ */ Object.create(null);
     for (const layer of layers) {
@@ -437,13 +557,14 @@ var LWSerenityEngine = (() => {
         throw new Error(`Effective endDate precedes startDate for tag ${JSON.stringify(layer.tag)}`);
       }
       const active = layer.tag === effectiveLocalTag || dateKeyToDay(start) <= dateKeyToDay(date) && (!end || dateKeyToDay(date) <= dateKeyToDay(end));
-      if (!active) continue;
-      activeSourceTags.push(layer.tag);
+      if (!active && !shinys.snapshot) continue;
+      if (active) activeSourceTags.push(layer.tag);
       const operations = validateNormalizedEventOperations(layer.eventOperations ?? emptyOperations());
       const operationCount = Object.keys(operations.ownedEventsById).length + Object.keys(operations.inheritedOverridesById).length + operations.inheritedDeletedIds.length;
       if (operationCount > 1e4) engineError("LIMIT_EXCEEDED", `Event layer ${JSON.stringify(layer.tag)} exceeds 10000 operations`);
-      const lowerIds = new Set(Object.keys(effectiveEvents));
+      const lowerIds = new Set(Object.keys(effectiveEvents).filter((id) => active || managedPhase(effectiveEvents[id]) !== void 0));
       for (const [id, event] of Object.entries(operations.ownedEventsById)) {
+        if (!active && managedPhase(event) === void 0) continue;
         effectiveEvents[id] = clone2(event);
         sourceTagById[id] = layer.tag;
       }
@@ -457,6 +578,13 @@ var LWSerenityEngine = (() => {
         }
       }
     }
+    if (shinys.snapshot) {
+      const localStartDate = tagConfig.tags[effectiveLocalTag].startDate;
+      for (const [id, event] of Object.entries(effectiveEvents)) {
+        const phase = managedPhase(event);
+        if (phase !== void 0) effectiveEvents[id] = materializeShinysEvent(event, phase, effectiveLocalTag, localStartDate, shinys);
+      }
+    }
     return {
       tagConfig,
       events: Object.values(effectiveEvents),
@@ -465,6 +593,21 @@ var LWSerenityEngine = (() => {
       localOwnedIds: Object.entries(sourceTagById).filter(([, tag]) => tag === effectiveLocalTag).map(([id]) => id)
     };
   };
+  function shinysForDate(input) {
+    const { tagConfig, events } = composeEventsForDate(input);
+    const settings = resolveShinysSettings(input.layers);
+    const weekday = weekdayForDateKey(input.date);
+    const servers = /* @__PURE__ */ new Set();
+    for (const event of events) {
+      const phase = managedPhase(event);
+      if (phase === void 0 || event.archived || !eventOccursOnDate(event, input.date, tagConfig)) continue;
+      const dateOverride = event.dateOverrides?.[input.date];
+      const variation = event.variations?.[weekday];
+      if (dateOverride?.hidden === true || variation?.hidden === true) continue;
+      for (const id of shinysPhaseServers(settings, phase)) servers.add(id);
+    }
+    return { servers: [...servers].sort((a, b) => a - b) };
+  }
 
   // lib/serenity-engine/reports/reminders.ts
   var BULLET_PREFIX = "\u2022 ";
@@ -806,26 +949,39 @@ ${formatIndentedDescription(String(description))}`;
   };
 
   // lib/serenity-engine/index.ts
+  function dispatch(request) {
+    switch (request.operation) {
+      case "daily-reminders":
+        return generateDailyReminders(request.input);
+      case "agenda":
+        return generateAgenda(request.input);
+      case "compose":
+        return composeConfiguration(request.input.layers);
+      case "compose-events-for-date":
+        return composeEventsForDate(request.input);
+      case "agenda-from-layers":
+        return generateAgendaFromLayers(request.input);
+      case "daily-reminders-from-layers":
+        return generateDailyRemindersFromLayers(request.input);
+      case "normalize-event-operations":
+        return normalizeEventOperations(request.input.document);
+      case "schedule-next":
+        return nextScheduleOccurrence(request.input.schedule, request.input.nowMs, request.input.includeActiveWindow);
+      case "shinys-for-date":
+        return shinysForDate(request.input);
+      case "calculate-shinys-snapshot":
+        return calculateShinysSnapshot(request.input.serverId, request.input.groups, request.input.servers);
+      default:
+        throw new Error(`Unsupported Serenity engine operation ${JSON.stringify(request.operation)}`);
+    }
+  }
   var invoke = (requestJson) => {
     try {
       const request = JSON.parse(requestJson);
-      if (!request?.input || ![
-        "daily-reminders",
-        "agenda",
-        "compose",
-        "schedule-next",
-        "compose-events-for-date",
-        "agenda-from-layers",
-        "daily-reminders-from-layers",
-        "normalize-event-operations"
-      ].includes(request.operation)) {
+      if (!request?.input) {
         throw new Error(`Unsupported Serenity engine operation ${JSON.stringify(request?.operation)}`);
       }
-      const result = request.operation === "daily-reminders" ? generateDailyReminders(request.input) : request.operation === "agenda" ? generateAgenda(request.input) : request.operation === "compose" ? composeConfiguration(request.input.layers) : request.operation === "compose-events-for-date" ? composeEventsForDate(request.input) : request.operation === "agenda-from-layers" ? generateAgendaFromLayers(request.input) : request.operation === "daily-reminders-from-layers" ? generateDailyRemindersFromLayers(request.input) : request.operation === "normalize-event-operations" ? normalizeEventOperations(request.input.document) : nextScheduleOccurrence(
-        request.input.schedule,
-        request.input.nowMs,
-        request.input.includeActiveWindow
-      );
+      const result = dispatch(request);
       return JSON.stringify({
         ok: true,
         engineVersion: ENGINE_VERSION,

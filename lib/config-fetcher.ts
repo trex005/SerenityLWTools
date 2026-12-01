@@ -1,5 +1,9 @@
 "use client"
 
+import { readStoredShinysDraft } from "./stored-shinys"
+import { applyShinysDraft, type ShinysDraft } from "./shinys-draft"
+import { markLegacyShinysEvent } from "./shinys-migration"
+import { materializeShinysEvent, resolveShinysSettings } from "./serenity-engine/shinys"
 import { getActiveTag, getTagOverride, sanitizeTag, setActiveTag } from "./config-tag"
 import { arrayToIdMap, idMapToArray, computeDelta } from "./config-merge"
 import { deepMergeJson as deepMerge, mergeItemLayer } from "./serenity-engine/composition"
@@ -566,6 +570,7 @@ export const fetchEventsForDate = async (
   const currentTag = options.currentTag || getActiveTag()
   const includeStored = options.includeAncestorLocalOverrides === true && isAdminModeEnabledForTag(currentTag)
   const loaded = await loadDateScopedConfiguration(normalizedTag, {
+    includeShinysDrafts: includeStored,
     includeStoredOperations: includeStored,
     includeAncestorStoredOperations: true,
     readStoredOperations: (sourceTag) => includeStored && hasAdminAccessForTag(sourceTag)
@@ -840,6 +845,7 @@ export const buildChildDeltaFiles = async (
   _effectiveEvents: any[],
   effectiveTips: any[],
   tag?: string,
+  shinysDraft?: ShinysDraft | null,
 ) => {
   const rootConfig = await fetchRootConfig(false)
   const resolvedTag = tag || resolveTag(rootConfig)
@@ -849,13 +855,21 @@ export const buildChildDeltaFiles = async (
   const parentLayers: TagLayer[] = []
   for (const t of parentTags) parentLayers.push(await getLayer(t, false, ["tips"]))
   const parentComposed = composeFromLayers(parentLayers)
-  // Load leaf layer to capture tag-specific config including parent
-  const leafLayer = await getLayer(resolvedTag, false, [])
   const eventLoader = await loadDateScopedConfiguration(resolvedTag, {
     includeStoredOperations: true,
     includeAncestorStoredOperations: false,
   })
-  const leafOperations = eventLoader.layers[eventLoader.layers.length - 1].eventOperations as NormalizedEventOperations
+  const leafLayer = eventLoader.layers[eventLoader.layers.length - 1]
+  const leafOperations = leafLayer.eventOperations as NormalizedEventOperations
+  const draft = shinysDraft === undefined ? readStoredShinysDraft(resolvedTag) : shinysDraft
+  const leafConfig = applyShinysDraft(leafLayer.config ?? {}, draft)
+  const settings = draft ? resolveShinysSettings([...eventLoader.layers.slice(0, -1), { config: leafConfig }]) : undefined
+  const ownedEvents = Object.values(leafOperations.ownedEventsById).map(event => {
+    if (!settings?.snapshot) return event
+    const { shinysPhase } = markLegacyShinysEvent(event)
+    if (shinysPhase !== 0 && shinysPhase !== 1 && shinysPhase !== 2) return event
+    return materializeShinysEvent(event, shinysPhase, resolvedTag, leafConfig.tags[resolvedTag].startDate, settings)
+  })
 
   const parentTipsById = arrayToIdMap(parentComposed.tips || [])
 
@@ -875,19 +889,12 @@ export const buildChildDeltaFiles = async (
 
   const nowIso = formatInAppTimezone(new Date(), "yyyy-MM-dd'T'HH:mm:ssXXX")
   return {
-    config: (() => {
-      const cfg: any = { updated: nowIso }
-      if (leafLayer && leafLayer.config && typeof leafLayer.config === "object") {
-        const { updated, ...rest } = leafLayer.config as any
-        Object.assign(cfg, rest)
-      }
-      return cfg
-    })(),
+    config: { ...leafConfig, updated: nowIso } as Record<string, any>,
     events: {
       schemaVersion: 2,
       updated: nowIso,
       operations: [
-        ...Object.values(leafOperations.ownedEventsById).map((event) => ({ kind: "owned", event })),
+        ...ownedEvents.map((event) => ({ kind: "owned", event })),
         ...Object.entries(leafOperations.inheritedOverridesById).map(([id, operation]) => ({
           kind: "override",
           id,
