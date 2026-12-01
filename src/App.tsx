@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useAdminState } from "@/hooks/use-admin-state"
 import { useTagData } from "@/hooks/use-tag-data"
 import { AdminAccessTrigger } from "@/components/admin-access-trigger"
@@ -40,6 +40,11 @@ export function App() {
     typeof window !== "undefined" && getTipIdFromLocation() ? "tips" : "agenda",
   )
   const [publishOpen, setPublishOpen] = useState(false)
+  const [agendaRange, setAgendaRange] = useState<[Date, Date]>(() => {
+    const today = getAppToday()
+    return [today, addAppDays(today, 6)]
+  })
+  const [agendaDay, setAgendaDay] = useState(getAppTodayKey)
 
   useEffect(() => {
     if (!adminMode && !PUBLIC_TABS.includes(activeTab)) {
@@ -60,7 +65,15 @@ export function App() {
       />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-3 pb-10 pt-4 sm:px-4">
-        {activeTab === "agenda" && <AgendaView adminMode={adminMode} />}
+        {activeTab === "agenda" && (
+          <AgendaView
+            adminMode={adminMode}
+            range={agendaRange}
+            setRange={setAgendaRange}
+            activeDay={agendaDay}
+            setActiveDay={setAgendaDay}
+          />
+        )}
         {activeTab === "tips" &&
           (adminMode ? <TipsManagement forceRefresh="0" /> : <ReadOnlyTips forceRefresh="0" />)}
         {adminMode && activeTab === "events" && <EventsView />}
@@ -75,9 +88,9 @@ export function App() {
 
       <footer className="mt-4 border-t border-white/5 py-6 text-center text-xs text-muted-foreground/60">
         {brandLabel}
+        <AdminAccessTrigger />
       </footer>
 
-      <AdminAccessTrigger />
       <PublishDialog open={publishOpen} onOpenChange={setPublishOpen} />
     </div>
   )
@@ -102,7 +115,10 @@ function TopBar({
     <header className="app-topbar">
       <div className="mx-auto flex h-12 w-full max-w-5xl items-center gap-2 px-3 sm:px-4">
         <div className="flex shrink-0 items-center gap-2">
-          <BrandLogo size={22} />
+          <BrandLogo
+            size={22}
+            className="[&>svg]:shrink-0 [&>span]:sr-only sm:max-w-[15rem] sm:[&>span]:not-sr-only sm:[&>span]:truncate"
+          />
           {adminMode && (
             <span
               title="Command mode"
@@ -160,11 +176,11 @@ function LocalTimeToggle() {
     <button
       onClick={() => setShowLocalTime(!showLocalTime)}
       title={showLocalTime ? "Local time shown alongside server time" : "Server time only"}
-      aria-label={showLocalTime ? "Hide local time" : "Show local time"}
       aria-pressed={showLocalTime}
-      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:text-foreground"
     >
-      {showLocalTime ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+      {showLocalTime ? <Eye aria-hidden="true" className="h-4 w-4" /> : <EyeOff aria-hidden="true" className="h-4 w-4" />}
+      Local time
     </button>
   )
 }
@@ -180,39 +196,46 @@ const fromDateInputValue = (value: string, endOfDay: boolean): Date | undefined 
   return endOfDay ? parsed : getStartOfAppDay(parsed)
 }
 
-function AgendaView({ adminMode }: { adminMode: boolean }) {
-  const [range, setRange] = useState<[Date, Date]>(() => {
-    const today = getAppToday()
-    return [today, addAppDays(today, 6)]
-  })
-  const [activeDay, setActiveDay] = useState<string>(() => getAppTodayKey())
+function AgendaView({
+  adminMode,
+  range,
+  setRange,
+  activeDay,
+  setActiveDay,
+}: {
+  adminMode: boolean
+  range: [Date, Date]
+  setRange: (range: [Date, Date]) => void
+  activeDay: string
+  setActiveDay: (day: string) => void
+}) {
   const [showLocalTime] = useShowLocalTime()
+  const tabId = useId()
 
   const days = useMemo(() => {
     const result: { key: string; day: string; date: Date }[] = []
     let cursor = range[0]
-    let guard = 0
-    while (cursor <= range[1] && guard < MAX_RANGE_DAYS) {
+    while (cursor <= range[1]) {
       result.push({
         key: formatInAppTimezone(cursor, "yyyy-MM-dd"),
         day: formatInAppTimezone(cursor, "EEEE").toLowerCase(),
         date: new Date(cursor),
       })
       cursor = addAppDays(cursor, 1)
-      guard += 1
     }
     return result
   }, [range])
 
-  useEffect(() => {
-    if (!days.some((entry) => entry.key === activeDay)) {
-      setActiveDay(days[0]?.key ?? getAppTodayKey())
+  const changeRange = (nextRange: [Date, Date]) => {
+    setRange(nextRange)
+    if (activeDay < toDateInputValue(nextRange[0]) || activeDay > toDateInputValue(nextRange[1])) {
+      setActiveDay(toDateInputValue(nextRange[0]))
     }
-  }, [days, activeDay])
+  }
 
   const pageRange = (delta: number) => {
     const span = days.length || 7
-    setRange(([start, end]) => [addAppDays(start, delta * span), addAppDays(end, delta * span)])
+    changeRange([addAppDays(range[0], delta * span), addAppDays(range[1], delta * span)])
   }
 
   const resetToToday = () => {
@@ -222,11 +245,35 @@ function AgendaView({ adminMode }: { adminMode: boolean }) {
   }
 
   const todayKey = getAppTodayKey()
-  const activeEntry = days.find((entry) => entry.key === activeDay)
+  const activeEntry = days.find((entry) => entry.key === activeDay) ?? days[0]
+  const panelId = `${tabId}-panel`
+
+  const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number
+    switch (event.key) {
+      case "ArrowLeft":
+        nextIndex = (index + days.length - 1) % days.length
+        break
+      case "ArrowRight":
+        nextIndex = (index + 1) % days.length
+        break
+      case "Home":
+        nextIndex = 0
+        break
+      case "End":
+        nextIndex = days.length - 1
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+    setActiveDay(days[nextIndex].key)
+    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus()
+  }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="relative flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center rounded-lg border bg-card/40">
             <button
@@ -253,21 +300,26 @@ function AgendaView({ adminMode }: { adminMode: boolean }) {
             </button>
           </div>
 
-          <CustomRangePicker range={range} onChange={setRange} />
+          <CustomRangePicker range={range} onChange={changeRange} />
         </div>
-        {adminMode && activeEntry && <AddEventButton day={activeEntry.day} date={activeEntry.date} />}
+        {adminMode && activeEntry && <AddEventButton date={activeEntry.date} />}
       </div>
 
       <div className="scroll-strip -mx-1 px-1" role="tablist" aria-label="Agenda days">
-        {days.map(({ key, date }) => (
+        {days.map(({ key, date }, index) => (
           <button
             key={key}
+            id={`${tabId}-${key}`}
             role="tab"
-            aria-selected={activeDay === key}
+            aria-selected={activeEntry?.key === key}
+            aria-controls={panelId}
+            aria-label={formatInAppTimezone(date, "EEEE, MMMM d, yyyy")}
+            tabIndex={activeEntry?.key === key ? 0 : -1}
             className="day-chip"
-            data-active={activeDay === key}
+            data-active={activeEntry?.key === key}
             data-today={key === todayKey}
             onClick={() => setActiveDay(key)}
+            onKeyDown={(event) => handleTabKey(event, index)}
           >
             <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
               {formatInAppTimezone(date, "EEE")}
@@ -283,7 +335,7 @@ function AgendaView({ adminMode }: { adminMode: boolean }) {
       </div>
 
       {activeEntry && (
-        <section aria-label={`Agenda for ${activeEntry.key}`}>
+        <section id={panelId} role="tabpanel" aria-labelledby={`${tabId}-${activeEntry.key}`} tabIndex={0}>
           <h2 className="section-title mb-3">
             {formatInAppTimezone(activeEntry.date, "EEEE, MMMM d, yyyy")}
           </h2>
@@ -315,33 +367,49 @@ function CustomRangePicker({
 }) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const startRef = useRef<HTMLInputElement>(null)
+  const pickerId = useId()
+  const limitId = `${pickerId}-limit`
+  const latestEnd = getEndOfAppDay(addAppDays(range[0], MAX_RANGE_DAYS - 1))
 
   useEffect(() => {
     if (!open) return
-    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+    startRef.current?.focus()
+    const handlePointerDown = (event: PointerEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setOpen(false)
       }
     }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false)
-    }
-    document.addEventListener("mousedown", handlePointerDown)
-    document.addEventListener("touchstart", handlePointerDown)
-    document.addEventListener("keydown", handleKeyDown)
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown)
-      document.removeEventListener("touchstart", handlePointerDown)
-      document.removeEventListener("keydown", handleKeyDown)
-    }
+    document.addEventListener("pointerdown", handlePointerDown)
+    return () => document.removeEventListener("pointerdown", handlePointerDown)
   }, [open])
 
   return (
-    <div className="relative" ref={containerRef}>
+    <div
+      className="sm:relative"
+      ref={containerRef}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false)
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.preventDefault()
+          event.stopPropagation()
+          setOpen(false)
+          triggerRef.current?.focus()
+        }
+      }}
+    >
       <button
+        ref={triggerRef}
         onClick={() => setOpen((current) => !current)}
+        aria-label="Custom date range"
         aria-expanded={open}
         aria-haspopup="dialog"
+        aria-controls={open ? pickerId : undefined}
         title={`Custom range: ${toDateInputValue(range[0])} to ${toDateInputValue(range[1])}`}
         data-active={open}
         className="inline-flex h-8 w-9 items-center justify-center rounded-lg border bg-card/40 text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:border-primary/50 data-[active=true]:text-foreground"
@@ -351,19 +419,28 @@ function CustomRangePicker({
 
       {open && (
         <div
+          id={pickerId}
           role="dialog"
           aria-label="Custom date range"
-          className="absolute left-0 top-full z-30 mt-2 w-64 rounded-xl border bg-popover/95 p-3 shadow-xl backdrop-blur-xl"
+          className="absolute left-0 top-full z-30 mt-2 w-full max-w-64 rounded-xl border bg-popover/95 p-3 shadow-xl backdrop-blur-xl sm:w-64"
         >
-          <p className="section-label mb-2">Custom range</p>
+          <p className="section-label mb-1">Custom range</p>
+          <p id={limitId} className="mb-2 text-xs text-muted-foreground">Choose up to {MAX_RANGE_DAYS} days, including both dates.</p>
           <label className="block">
             <span className="mb-1 block text-xs text-muted-foreground">Start</span>
             <input
+              ref={startRef}
               type="date"
+              aria-describedby={limitId}
               value={toDateInputValue(range[0])}
               onChange={(event) => {
                 const start = fromDateInputValue(event.target.value, false)
-                if (start) onChange(start <= range[1] ? [start, range[1]] : [start, addAppDays(start, 6)])
+                if (!start) return
+                const latestEnd = getEndOfAppDay(addAppDays(start, MAX_RANGE_DAYS - 1))
+                const end = start > range[1]
+                  ? addAppDays(start, 6)
+                  : range[1] > latestEnd ? latestEnd : range[1]
+                onChange([start, end])
               }}
               className="w-full rounded-lg border bg-transparent px-2 py-1.5 text-sm outline-none transition-colors focus:border-primary/60 [color-scheme:dark]"
             />
@@ -372,10 +449,16 @@ function CustomRangePicker({
             <span className="mb-1 block text-xs text-muted-foreground">End</span>
             <input
               type="date"
+              aria-describedby={limitId}
+              min={toDateInputValue(range[0])}
+              max={toDateInputValue(latestEnd)}
               value={toDateInputValue(range[1])}
               onChange={(event) => {
                 const end = fromDateInputValue(event.target.value, true)
-                if (end) onChange(end >= range[0] ? [range[0], end] : [addAppDays(end, -6), end])
+                if (!end) return
+                const firstEnd = getEndOfAppDay(range[0])
+                const boundedEnd = end < firstEnd ? firstEnd : end > latestEnd ? latestEnd : end
+                onChange([range[0], boundedEnd])
               }}
               className="w-full rounded-lg border bg-transparent px-2 py-1.5 text-sm outline-none transition-colors focus:border-primary/60 [color-scheme:dark]"
             />

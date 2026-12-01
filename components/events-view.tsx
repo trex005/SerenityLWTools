@@ -403,7 +403,6 @@ export function EventsView() {
           onOpenChange={(open) => {
             if (!open) setEventToEdit(null)
           }}
-          initialDay={eventToEdit.days?.[0] || "monday"}
         />
       )}
 

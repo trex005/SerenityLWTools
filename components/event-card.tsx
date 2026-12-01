@@ -28,7 +28,7 @@ import { formatRecurrence } from "@/lib/recurrence-utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import type { DiffInfo } from "@/lib/config-diff"
-import { formatInAppTimezone } from "@/lib/date-utils"
+import { formatEventTimeLocally, formatInAppTimezone } from "@/lib/date-utils"
 
 // Update the EventCardProps interface to include showLocalTime
 interface EventCardProps {
@@ -276,33 +276,6 @@ export function EventCard({ event, day, date, showLocalTime = false, overrideInf
     return { value: minute, label: minute }
   })
 
-  // Add a function to convert and format time to local time
-  const formatLocalTime = (timeString: string): string => {
-    if (!timeString) return ""
-
-    // Parse the time string (format: "HH:MM")
-    const [hours, minutes] = timeString.split(":").map(Number)
-
-    // Create a date object for today
-    const date = new Date()
-
-    // Reset to midnight in local time
-    date.setHours(0, 0, 0, 0)
-
-    // Convert server time (UTC-2) to UTC
-    const utcHours = hours + 2
-
-    // Set the time in UTC
-    date.setUTCHours(utcHours, minutes, 0, 0)
-
-    // Format in local time with AM/PM
-    return new Intl.DateTimeFormat("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    }).format(date)
-  }
-
   return (
     <>
       {/* Event Card */}
@@ -371,7 +344,7 @@ export function EventCard({ event, day, date, showLocalTime = false, overrideInf
                         >
                           <div className="flex justify-between items-center mb-2">
                             <h4 className="text-sm font-medium">
-                              Edit Time for {formatInAppTimezone(date, "MMM d, yyyy")}
+                              Edit server time for {formatInAppTimezone(date, "MMM d, yyyy")}
                             </h4>
                             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={cancelTimeEditing}>
                               <X size={14} />
@@ -476,19 +449,18 @@ export function EventCard({ event, day, date, showLocalTime = false, overrideInf
                           </div>
                         </div>
                       ) : (
-                        <span className="inline-flex items-center gap-1">
+                        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span
                             className="cursor-pointer hover:underline inline-flex items-center gap-1 group"
                             onClick={handleTimeClick}
                           >
-                            {startTime}
-                            {endTime ? ` - ${endTime}` : ""}
+                            Server time {startTime}{endTime ? `–${endTime}` : ""}
                             <Clock size={12} className="opacity-0 group-hover:opacity-100 transition-opacity" />
                           </span>
                           {showLocalTime && (
-                            <span className="text-xs text-muted-foreground/60">
-                              ({formatLocalTime(startTime)}
-                              {endTime ? ` - ${formatLocalTime(endTime)}` : ""})
+                            <span>
+                              Local time {formatEventTimeLocally(date, startTime)}
+                              {endTime ? ` – ${formatEventTimeLocally(date, endTime)}` : ""}
                             </span>
                           )}
                         </span>
@@ -551,7 +523,6 @@ export function EventCard({ event, day, date, showLocalTime = false, overrideInf
         event={event}
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
-        initialDay={day}
         initialDate={date}
       />
 

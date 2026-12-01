@@ -9,13 +9,12 @@
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
-import { differenceInDays, parseISO } from "date-fns"
-import { formatInAppTimezone, getStartOfAppDay } from "@/lib/date-utils"
+import { getAppTodayKey } from "@/lib/date-utils"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { CustomNumberInput } from "./custom-number-input"
-import type { TagConfig } from "@/lib/recurrence-utils"
-import { resolveRecurrenceDate } from "@/lib/recurrence-utils"
+import { recurrenceDateKeyToOffset, type TagConfig } from "@/lib/recurrence-utils"
+import { resolveRecurrenceDateKey } from "@/lib/serenity-engine/core"
 
 // Define the RecurrenceData type for the new structure
 export interface RecurrenceData {
@@ -43,21 +42,10 @@ const offsetToDateStr = (
   tagConfig: TagConfig,
 ): string => {
   try {
-    const d = resolveRecurrenceDate(startTag, offset, tagConfig)
-    return formatInAppTimezone(d, "yyyy-MM-dd")
+    return resolveRecurrenceDateKey(startTag, offset, tagConfig)
   } catch {
-    return formatInAppTimezone(new Date(), "yyyy-MM-dd")
+    return getAppTodayKey()
   }
-}
-
-/** Compute startOffset from a picked calendar date relative to activeTag's startDate. */
-const dateStrToOffset = (dateStr: string, activeTag: string, tagConfig: TagConfig): number => {
-  const tagStartDateStr = tagConfig?.tags?.[activeTag]?.startDate
-  if (!tagStartDateStr) return 0
-  return differenceInDays(
-    getStartOfAppDay(parseISO(dateStr)),
-    getStartOfAppDay(parseISO(tagStartDateStr)),
-  )
 }
 
 export function RecurrenceEditor({
@@ -160,14 +148,15 @@ export function RecurrenceEditor({
 
   const handleStartDateChange = (pickedDateStr: string | undefined) => {
     if (!pickedDateStr) return
-    const newOffset = dateStrToOffset(pickedDateStr, activeTag, tagConfig)
+    const startTag = recurrence.startTag || activeTag
+    const newOffset = recurrenceDateKeyToOffset(pickedDateStr, startTag, tagConfig)
     let endOffset = recurrence.endOffset
     if (endOffset !== undefined && endOffset < newOffset) {
       endOffset = newOffset
     }
     onChange({
       ...recurrence,
-      startTag: activeTag,
+      startTag,
       startOffset: newOffset,
       endOffset,
       daysOfWeek: [...recurrence.daysOfWeek],
@@ -176,11 +165,12 @@ export function RecurrenceEditor({
 
   const handleEndDateChange = (pickedDateStr: string | undefined) => {
     if (!pickedDateStr) return
-    const newEndOffset = dateStrToOffset(pickedDateStr, activeTag, tagConfig)
+    const startTag = recurrence.startTag || activeTag
+    const newEndOffset = recurrenceDateKeyToOffset(pickedDateStr, startTag, tagConfig)
     const effectiveEnd = newEndOffset < recurrence.startOffset ? recurrence.startOffset : newEndOffset
     onChange({
       ...recurrence,
-      startTag: activeTag,
+      startTag,
       endOffset: effectiveEnd,
       daysOfWeek: [...recurrence.daysOfWeek],
     })

@@ -29,11 +29,11 @@ import { useEvents } from "@/hooks/use-events"
 import { v4 as uuidv4 } from "uuid"
 // Add import for RecurrenceEditor at the top of the file
 import { RecurrenceEditor, type RecurrenceData } from "@/components/recurrence-editor"
-import { formatInAppTimezone } from "@/lib/date-utils"
+import { formatInAppTimezone, getAppToday, getAppTodayKey, getDayOfWeek } from "@/lib/date-utils"
 import { useEffectiveEventLayers } from "@/hooks/use-date-events"
 import { composeEventsForDate } from "@/lib/serenity-engine/composition"
 import { computeDelta } from "@/lib/config-merge"
-import { getAppTodayKey } from "@/lib/date-utils"
+import { recurrenceDateKeyToOffset } from "@/lib/recurrence-utils"
 import { useToast } from "@/hooks/use-toast"
 import { useTagData } from "@/hooks/use-tag-data"
 import { listAdminEnabledTags } from "@/lib/scoped-storage"
@@ -47,7 +47,6 @@ interface EventDialogProps {
   event?: any // The event to edit (undefined for new events)
   open: boolean // Whether the dialog is open
   onOpenChange: (open: boolean) => void // Function to handle dialog open/close
-  initialDay?: string // Initial day for new events
   initialDate?: Date // Initial date for new events
 }
 
@@ -55,7 +54,7 @@ interface EventDialogProps {
  * EventDialog component
  * Provides a form for creating and editing events with support for day-specific variations
  */
-export function EventDialog({ event, open, onOpenChange, initialDay = "monday", initialDate }: EventDialogProps) {
+export function EventDialog({ event, open, onOpenChange, initialDate }: EventDialogProps) {
   // Access event store functions
   const { addEvent, updateEvent, resetEventOverrides, activeTag } = useEvents()
   const effectiveEventLayers = useEffectiveEventLayers()
@@ -172,7 +171,9 @@ export function EventDialog({ event, open, onOpenChange, initialDay = "monday", 
   )
 
   const initializeFormForNewEvent = useCallback(() => {
-    const recurrenceDays = [initialDay]
+    const startDate = initialDate ?? getAppToday()
+    const recurrenceDays = [getDayOfWeek(startDate)]
+    const startDateKey = formatInAppTimezone(startDate, "yyyy-MM-dd")
 
     setFormData({
       id: uuidv4(),
@@ -194,13 +195,13 @@ export function EventDialog({ event, open, onOpenChange, initialDay = "monday", 
         onPeriods: 1,
         offPeriods: 0,
         startTag: activeTag,
-        startOffset: 0,
+        startOffset: recurrenceDateKeyToOffset(startDateKey, activeTag, tagConfig ?? {}),
       },
     })
     setIncludeEndTime(false)
     setIncludeEndTimeVariation({})
     setHasVariation({})
-  }, [activeTag, initialDay, initialDate])
+  }, [activeTag, initialDate, tagConfig])
 
   // State for form data
   const [formData, setFormData] = useState({

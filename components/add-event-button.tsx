@@ -12,15 +12,14 @@ import { useState } from "react"
 import { EventDialog } from "@/components/event-dialog"
 
 interface AddEventButtonProps {
-  day?: string // The day for which to create an event
   date?: Date // The specific date for the event
 }
 
 /**
  * AddEventButton component
- * Renders a button that, when clicked, opens the event dialog with the specified day pre-selected
+ * Opens the event dialog with the specified date pre-selected.
  */
-export function AddEventButton({ day = "monday", date }: AddEventButtonProps) {
+export function AddEventButton({ date }: AddEventButtonProps) {
   // State to control dialog visibility
   const [showDialog, setShowDialog] = useState(false)
 
@@ -32,7 +31,7 @@ export function AddEventButton({ day = "monday", date }: AddEventButtonProps) {
       </Button>
 
       {/* Event dialog for creating a new event */}
-      <EventDialog open={showDialog} onOpenChange={setShowDialog} initialDay={day} initialDate={date} />
+      <EventDialog open={showDialog} onOpenChange={setShowDialog} initialDate={date} />
     </>
   )
 }

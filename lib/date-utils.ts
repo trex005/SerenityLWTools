@@ -4,7 +4,7 @@
  * This file contains utility functions for working with dates.
  */
 
-import { addDays, endOfDay, startOfDay } from "date-fns"
+import { addDays, addMinutes, endOfDay, startOfDay } from "date-fns"
 import { formatInTimeZone, toZonedTime, fromZonedTime } from "date-fns-tz"
 
 // Centralized timezone handling for the app (GMT-2)
@@ -54,6 +54,13 @@ export function getStartOfAppDay(date: Date = new Date()): Date {
   const zonedDate = toZonedTime(date, APP_TIMEZONE)
   const start = startOfDay(zonedDate)
   return fromZonedTime(start, APP_TIMEZONE)
+}
+
+/** Format a server time on the selected date using the browser's timezone. */
+export function formatEventTimeLocally(date: Date, time: string): string {
+  const [hours, minutes] = time.split(":").map(Number)
+  const instant = addMinutes(getStartOfAppDay(date), hours * 60 + minutes)
+  return instant.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })
 }
 
 /**

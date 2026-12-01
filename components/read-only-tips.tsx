@@ -1,14 +1,12 @@
 /* eslint-disable @next/next/no-img-element */
 "use client"
 
-import type React from "react"
-
 import { useConfigData } from "@/hooks/use-config-data"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Search, X, Copy, Check, Link, Loader2, ZoomIn, ChevronDown } from "lucide-react"
-import { useState, useEffect, useRef, useCallback } from "react"
+import { useState, useEffect, useRef, useMemo } from "react"
 import { useDebounce } from "@/hooks/use-debounce"
 import { useAdminState } from "@/hooks/use-admin-state"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -22,7 +20,7 @@ import { getTipIdFromLocation } from "@/lib/hash-navigation"
 
 // Add a new prop to force the component to check for tip ID in URL
 export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
-  const { tips, isLoaded, reload } = useConfigData({ dataTypes: ["tips"] })
+  const { tips, isLoaded, error } = useConfigData({ dataTypes: ["tips"] })
   const { adminMode } = useAdminState() // Add this line to get admin state
 
   // State for search term
@@ -35,44 +33,26 @@ export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
   // Add state for tracking copied link
   const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null)
 
-  // Add state for highlighted tip (from URL)
-  const [highlightedTipId, setHighlightedTipId] = useState<string | null>(null)
-
-  // Add a new state to track the tip that should be at the top
-  const [topTipId, setTopTipId] = useState<string | null>(null)
-
-  // Add state to track if we're processing a hash
-  const [processingHash, setProcessingHash] = useState(false)
-  const [pendingTipId, setPendingTipId] = useState<string | null>(() => getTipIdFromLocation())
-
-  // State for full-screen image viewing
-  const [fullScreenImage, setFullScreenImage] = useState<string | null>(null)
-
-  // Add state for image dimensions
-  const [imageDimensions, setImageDimensions] = useState({ width: 0, height: 0 })
-
-  // Add state to track whether to show all tips or just the linked one
+  const [requestedTipId, setRequestedTipId] = useState(getTipIdFromLocation)
   const [showAllTips, setShowAllTips] = useState(false)
+  const visibleTips = tips.filter((tip) => adminMode || !tip.adminOnly)
+  const linkedTip = requestedTipId
+    ? visibleTips.find((tip) => tip.customId === requestedTipId) ??
+      visibleTips.find((tip) => tip.id === requestedTipId)
+    : undefined
+  const topTipId = linkedTip?.id
+  const unavailableTip = !!requestedTipId && isLoaded && !error && !linkedTip && !showAllTips
 
-  // Create refs for each tip card
-  const tipRefs = useRef<Record<string, HTMLDivElement | null>>({})
-
-  // Keep track of whether we've processed the hash
-  const hashProcessedRef = useRef(false)
-  const reloadAttemptedRef = useRef(false)
-  const processingHashRef = useRef(false)
+  const [fullScreenImage, setFullScreenImage] = useState<{ url: string; alt: string } | null>(null)
+  const imageOpenerRef = useRef<HTMLElement | null>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
 
   const [filterOption, setFilterOption] = useState<"all" | "used" | "unused">("all")
 
   const searchTokens = tokenizeSearchTerm(debouncedSearchTerm)
 
   // Filter tips based on search term and filter option
-  const filteredTips = tips.filter((tip) => {
-    // First filter out admin-only tips if not admin
-    if (tip.adminOnly && !adminMode) {
-      return false
-    }
-
+  const filteredTips = visibleTips.filter((tip) => {
     // Filter out unlisted tips unless they match the topTipId or user is admin
     if (tip.unlisted && !adminMode && tip.id !== topTipId) {
       return false
@@ -145,88 +125,21 @@ export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
     }
   }, [copiedLinkId])
 
-  // Process the pending tip once data is ready
-  const processPendingTip = useCallback(
-    (tipId: string) => {
-      setShowAllTips(false)
-      setProcessingHash(true)
-      processingHashRef.current = true
-
-      console.log(`Processing hash for tip: ${tipId}`)
-
-      // Find the tip by customId first, then by id
-      const tipWithCustomId = tips.find((tip) => tip.customId === tipId)
-      const tipWithId = tips.find((tip) => tip.id === tipId)
-
-      // Set the highlighted tip ID to the actual tip ID (not the custom ID)
-      if (tipWithCustomId) {
-        setHighlightedTipId(tipWithCustomId.id)
-        setTopTipId(tipWithCustomId.id) // Set this tip to appear at the top
-      } else if (tipWithId) {
-        setHighlightedTipId(tipWithId.id)
-        setTopTipId(tipWithId.id) // Set this tip to appear at the top
-      } else {
-        setHighlightedTipId(tipId)
-        setTopTipId(tipId) // Set this tip to appear at the top
-      }
-
-      // Scroll to the tip after a short delay to ensure it's rendered
-      setTimeout(() => {
-        // Try to find the element by ID first
-        let tipElement = document.getElementById(`tip-${tipId}`)
-
-        // If not found and we have a tip with custom ID, try the actual ID
-        if (!tipElement && tipWithCustomId) {
-          tipElement = document.getElementById(`tip-${tipWithCustomId.id}`)
-        }
-
-        if (tipElement) {
-          tipElement.scrollIntoView({ behavior: "smooth", block: "start" })
-          tipElement.classList.add("border-primary", "bg-primary/5")
-
-          // Remove highlight after a few seconds
-          setTimeout(() => {
-            tipElement.classList.remove("border-primary", "bg-primary/5")
-          }, 3000)
-        } else {
-          console.warn(`Tip element not found for ID: ${tipId}`)
-        }
-
-        hashProcessedRef.current = true
-        processingHashRef.current = false
-        setProcessingHash(false)
-      }, 500)
-    },
-    [tips],
-  )
-
-  // Process hash when component mounts or when forceRefresh changes
   useEffect(() => {
     if (forceRefresh) {
-      hashProcessedRef.current = false
-      reloadAttemptedRef.current = false
-      processingHashRef.current = false
-      setPendingTipId(getTipIdFromLocation())
+      setRequestedTipId(getTipIdFromLocation())
+      setShowAllTips(false)
     }
   }, [forceRefresh])
 
-  // Kick off a reload if we need data for a pending tip
   useEffect(() => {
-    if (pendingTipId && (!isLoaded || tips.length === 0) && !reloadAttemptedRef.current) {
-      reloadAttemptedRef.current = true
-      reload(true).catch(console.error)
-    }
-  }, [pendingTipId, isLoaded, tips.length, reload])
+    if (!isLoaded || !topTipId) return
 
-  // Once data is present, process the pending tip exactly once
-  useEffect(() => {
-    if (!pendingTipId) return
-    if (!isLoaded || tips.length === 0) return
-    if (hashProcessedRef.current || processingHashRef.current) return
+    const tipElement = document.getElementById(`tip-${topTipId}`)
+    if (!tipElement) return
 
-    processPendingTip(pendingTipId)
-    setPendingTipId(null)
-  }, [pendingTipId, isLoaded, tips.length, processPendingTip])
+    tipElement.scrollIntoView({ behavior: "smooth", block: "start" })
+  }, [forceRefresh, isLoaded, topTipId])
 
   // Handle copying tip content to clipboard
   const handleCopyTip = (tipId: string, content: string, title?: string, isHtml?: boolean, altText?: string) => {
@@ -267,124 +180,19 @@ export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
     }
   }
 
-  /**
-   * Handle opening an image in full screen
-   */
-  const openFullScreenImage = (imageUrl: string) => {
-    setFullScreenImage(imageUrl)
-    // Reset dimensions when opening a new image
-    setImageDimensions({ width: 0, height: 0 })
+  const openFullScreenImage: OpenImage = (url, alt, opener) => {
+    if (!url) return
+    imageOpenerRef.current = opener
+    setFullScreenImage({ url, alt })
   }
 
-  /**
-   * Handle image load to get dimensions
-   */
-  const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
-    const img = e.currentTarget
-    setImageDimensions({
-      width: img.naturalWidth,
-      height: img.naturalHeight,
-    })
-  }
-
-  /**
-   * Handle background click to close the dialog
-   */
-  const handleBackdropClick = () => {
-    setFullScreenImage(null)
-  }
-
-  // Handle showing all tips
-  const handleShowAllTips = () => {
+  const handleBrowseAllTips = () => {
+    setRequestedTipId(null)
+    setSearchTerm("")
     setShowAllTips(true)
+    searchInputRef.current?.focus()
   }
 
-  // Add a component for lazy-loaded HTML content
-  const LazyHtmlContent = ({ content }: { content: string }) => {
-    const { ref, inView } = useInView({
-      triggerOnce: true,
-      rootMargin: "200px 0px", // Load when within 200px of viewport
-    })
-
-    // Process the HTML to add lazy loading to images and defer video loading
-    const processHtml = (html: string): string => {
-      if (typeof window === "undefined") return html
-
-      const tempDiv = document.createElement("div")
-      tempDiv.innerHTML = html
-
-      // Add lazy loading to all images
-      const images = tempDiv.querySelectorAll("img")
-      images.forEach((img) => {
-        if (!img.hasAttribute("loading")) {
-          img.setAttribute("loading", "lazy")
-        }
-        // Add class for styling and data attribute for click handling
-        img.classList.add("expandable-image")
-        img.setAttribute("data-expandable", "true")
-      })
-
-      // Add preload="none" to all videos
-      const videos = tempDiv.querySelectorAll("video")
-      videos.forEach((video) => {
-        if (!video.hasAttribute("preload")) {
-          video.setAttribute("preload", "none")
-        }
-
-        // Add poster if not present
-        if (!video.hasAttribute("poster") && video.querySelector("source")) {
-          const source = video.querySelector("source")
-          if (source && source.src) {
-            // Try to create a poster from the video URL by changing extension to jpg
-            const posterUrl = source.src.replace(/\.(mp4|webm|ogg)$/, ".jpg")
-            video.setAttribute("poster", posterUrl)
-          }
-        }
-
-        // Add click-to-play functionality
-        video.setAttribute("data-lazy", "true")
-      })
-
-      return tempDiv.innerHTML
-    }
-
-    // Only process the HTML when it comes into view
-    const processedHtml = inView ? processHtml(sanitizeHtml(content)) : ""
-
-    return (
-      <div ref={ref} className="html-content">
-        {inView ? (
-          <div
-            dangerouslySetInnerHTML={{ __html: processedHtml }}
-            className="html-content-inner"
-            onClick={(e) => {
-              // Handle click-to-play for videos
-              const target = e.target as HTMLElement
-              const video = target.closest('video[data-lazy="true"]') as HTMLVideoElement
-              if (video) {
-                video.removeAttribute("data-lazy")
-                video.load()
-                video.play().catch((err) => console.log("Video playback error:", err))
-              }
-
-              // Handle expandable images
-              if (target.tagName === "IMG" && target.getAttribute("data-expandable") === "true") {
-                e.preventDefault()
-                e.stopPropagation()
-                openFullScreenImage(target.getAttribute("src") || "")
-              }
-            }}
-          />
-        ) : (
-          <div className="h-20 flex items-center justify-center bg-muted/20 rounded-md">
-            <span className="text-muted-foreground text-sm">Loading content...</span>
-          </div>
-        )}
-      </div>
-    )
-  }
-
-  // Add this after the LazyHtmlContent component
   useEffect(() => {
     // Add CSS for expandable images
     if (typeof window !== "undefined") {
@@ -397,6 +205,10 @@ export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
         max-height: 400px;
         border-radius: 0.375rem;
         border: 1px solid var(--border);
+      }
+      .html-content img.expandable-image:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
       }
       .html-content img.expandable-image:hover {
         transform: scale(1.02);
@@ -412,19 +224,11 @@ export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        {processingHash && (
-          <div className="flex items-center text-muted-foreground">
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            <span className="text-sm">Loading tip...</span>
-          </div>
-        )}
-      </div>
-
       {/* Search */}
       <div className="relative">
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input
+          ref={searchInputRef}
           type="search"
           placeholder="Search tips..."
           className="pl-8 pr-8"
@@ -462,15 +266,17 @@ export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
             <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
             <p className="text-muted-foreground">Loading tips...</p>
           </div>
+        ) : unavailableTip ? (
+          <div className="space-y-3 py-4 text-center">
+            <p role="status" className="text-muted-foreground">This tip link is unavailable</p>
+            <Button variant="outline" onClick={handleBrowseAllTips}>Browse all tips</Button>
+          </div>
         ) : sortedTips.length > 0 ? (
           <>
             {sortedTips.map((tip) => (
               <Card
                 key={tip.id}
-                ref={(el) => {
-                  tipRefs.current[tip.id] = el
-                }}
-                className={`transition-colors duration-300 ${highlightedTipId === tip.id ? "border-primary bg-primary/5" : ""}`}
+                className={`transition-colors duration-300 ${topTipId === tip.id ? "border-primary bg-primary/5" : ""}`}
                 id={`tip-${tip.id}`}
               >
                 <CardContent className="p-4">
@@ -480,7 +286,7 @@ export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
                       {tip.content && (
                         <div className={tip.isHtml ? "" : "whitespace-pre-wrap break-words text-sm"}>
                           {tip.isHtml ? (
-                            <LazyHtmlContent content={tip.content} />
+                            <LazyHtmlContent content={tip.content} title={tip.title} onOpenImage={openFullScreenImage} />
                           ) : (
                             <div className="whitespace-pre-wrap break-words text-sm">{tip.content}</div>
                           )}
@@ -488,9 +294,12 @@ export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
                       )}
                       {!tip.isHtml && tip.imageUrl && (
                         <div className={`${tip.content ? "mt-2" : ""}`}>
-                          <div
-                            className="relative inline-block cursor-pointer group"
-                            onClick={() => openFullScreenImage(tip.imageUrl!)}
+                          <button
+                            type="button"
+                            aria-label={`Enlarge ${tip.title || "tip illustration"}`}
+                            aria-haspopup="dialog"
+                            className="relative inline-block max-w-full cursor-pointer rounded-md group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            onClick={(e) => openFullScreenImage(tip.imageUrl, tip.title || "Tip illustration", e.currentTarget)}
                           >
                             <img
                               src={tip.imageUrl || "/placeholder.svg"}
@@ -502,10 +311,10 @@ export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
                                 ;(e.target as HTMLImageElement).style.display = "none"
                               }}
                             />
-                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity bg-black/20 rounded-md">
+                            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity bg-black/20 rounded-md">
                               <ZoomIn className="h-8 w-8 text-white drop-shadow-md" />
-                            </div>
-                          </div>
+                            </span>
+                          </button>
                         </div>
                       )}
                       {tip.type === "embedded" && tip.embedUrl && (
@@ -555,7 +364,7 @@ export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
               <Button
                 variant="outline"
                 className="w-full mt-4 flex items-center justify-center gap-2"
-                onClick={handleShowAllTips}
+                onClick={() => setShowAllTips(true)}
               >
                 Load More Intel <ChevronDown className="h-4 w-4" />
               </Button>
@@ -578,8 +387,20 @@ export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
             width: "100vw",
             height: "100vh",
           }}
-          aria-label="Full-size image view"
-          onClick={handleBackdropClick}
+          aria-describedby={undefined}
+          onClick={(e) => {
+            if (!(e.target instanceof HTMLImageElement)) setFullScreenImage(null)
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault()
+            const opener = imageOpenerRef.current
+            if (opener?.isConnected) {
+              opener.focus({ preventScroll: true })
+            } else {
+              searchInputRef.current?.focus({ preventScroll: true })
+            }
+            imageOpenerRef.current = null
+          }}
         >
           <DialogTitle asChild>
             <span className="sr-only">Full-size image view</span>
@@ -592,24 +413,130 @@ export function ReadOnlyTips({ forceRefresh }: { forceRefresh?: string }) {
                 height: "96vh",
               }}
             >
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-2 right-2 z-10 bg-black/50 text-white hover:bg-black/70 hover:text-white"
-                onClick={() => setFullScreenImage(null)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
               <img
-                src={fullScreenImage || "/placeholder.svg"}
-                alt="Full screen view"
+                src={fullScreenImage.url}
+                alt={fullScreenImage.alt}
                 className="max-w-full max-h-full object-contain"
-                onLoad={handleImageLoad}
               />
             </div>
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  )
+}
+
+type OpenImage = (url: string, alt: string, opener: HTMLElement) => void
+
+function LazyHtmlContent({
+  content,
+  title,
+  onOpenImage,
+}: {
+  content: string
+  title?: string
+  onOpenImage: OpenImage
+}) {
+  const { ref, inView } = useInView({
+    triggerOnce: true,
+    rootMargin: "200px 0px", // Load when within 200px of viewport
+  })
+
+  // Process the HTML to add lazy loading to images and defer video loading
+  const processedHtml = useMemo(() => {
+    if (!inView) return { __html: "" }
+
+    const tempDiv = document.createElement("div")
+    tempDiv.innerHTML = sanitizeHtml(content)
+
+    // Add lazy loading to all images
+    const images = tempDiv.querySelectorAll("img")
+    images.forEach((img) => {
+      if (!img.hasAttribute("loading")) {
+        img.setAttribute("loading", "lazy")
+      }
+      // Add class for styling and data attribute for click handling
+      img.classList.add("expandable-image")
+      img.setAttribute("data-expandable", "true")
+      if (!img.closest("a[href], button")) {
+        img.setAttribute("role", "button")
+        img.setAttribute("tabindex", "0")
+        img.setAttribute("aria-haspopup", "dialog")
+        img.setAttribute("aria-label", `Enlarge ${img.alt || title || "tip illustration"}`)
+      }
+    })
+
+    // Add preload="none" to all videos
+    const videos = tempDiv.querySelectorAll("video")
+    videos.forEach((video) => {
+      if (!video.hasAttribute("preload")) {
+        video.setAttribute("preload", "none")
+      }
+
+      // Add poster if not present
+      if (!video.hasAttribute("poster") && video.querySelector("source")) {
+        const source = video.querySelector("source")
+        if (source && source.src) {
+          // Try to create a poster from the video URL by changing extension to jpg
+          const posterUrl = source.src.replace(/\.(mp4|webm|ogg)$/, ".jpg")
+          video.setAttribute("poster", posterUrl)
+        }
+      }
+
+      // Add click-to-play functionality
+      video.setAttribute("data-lazy", "true")
+    })
+
+    return { __html: tempDiv.innerHTML }
+  }, [content, inView, title])
+
+  return (
+    <div ref={ref} className="html-content">
+      {inView ? (
+        <div
+          dangerouslySetInnerHTML={processedHtml}
+          className="html-content-inner"
+          onClick={(e) => {
+            // Handle click-to-play for videos
+            const target = e.target as HTMLElement
+            const video = target.closest('video[data-lazy="true"]') as HTMLVideoElement
+            if (video) {
+              video.removeAttribute("data-lazy")
+              video.load()
+              video.play().catch((err) => console.log("Video playback error:", err))
+            }
+
+            // Handle expandable images
+            if (target instanceof HTMLImageElement && target.hasAttribute("data-expandable")) {
+              e.preventDefault()
+              e.stopPropagation()
+              onOpenImage(
+                target.currentSrc || target.src,
+                target.alt || title || "Tip illustration",
+                target.closest("a[href], button") ?? target,
+              )
+            }
+          }}
+          onKeyDown={(e) => {
+            const target = e.target
+            if (!(target instanceof HTMLImageElement) || target.getAttribute("role") !== "button") return
+
+            if (e.key === " " || e.key === "Enter") e.preventDefault()
+            if (e.key === "Enter" && !e.repeat) target.click()
+          }}
+          onKeyUp={(e) => {
+            const target = e.target
+            if (e.key !== " " || !(target instanceof HTMLImageElement) || target.getAttribute("role") !== "button") return
+
+            e.preventDefault()
+            target.click()
+          }}
+        />
+      ) : (
+        <div className="h-20 flex items-center justify-center bg-muted/20 rounded-md">
+          <span className="text-muted-foreground text-sm">Loading content...</span>
+        </div>
+      )}
     </div>
   )
 }

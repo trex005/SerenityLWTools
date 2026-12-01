@@ -11,6 +11,7 @@ import {
   DialogTitle,
   DialogFooter,
   DialogDescription,
+  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -22,52 +23,55 @@ export function AdminAccessTrigger() {
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
 
-  const handleClick = () => {
-    // If already in admin mode, exit admin mode
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (adminMode) {
+      event.preventDefault()
       exitAdminMode()
       return
     }
 
-    // Otherwise, try to enter admin mode
-    // Only show the dialog if we're not already in admin mode
-    if (!adminMode) {
-      // Try to enter admin mode without password if user has admin access
-      if (hasAdminAccess && enterAdminMode()) {
-        // Successfully entered admin mode without password
-        return
-      }
-      // Otherwise show the password dialog
-      setShowDialog(true)
+    if (hasAdminAccess && enterAdminMode()) {
+      event.preventDefault()
+    }
+  }
+
+  const handleOpenChange = (open: boolean) => {
+    setShowDialog(open)
+    if (!open) {
+      setPassword("")
+      setError("")
     }
   }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (verifyAdminPassword(password)) {
-      setShowDialog(false)
-      setPassword("")
-      setError("")
+      handleOpenChange(false)
     } else {
       setError("Incorrect password")
     }
   }
 
   return (
-    <>
-      <div
-        onClick={handleClick}
-        className="fixed bottom-0 right-0 w-10 h-10 z-50 cursor-default"
-        aria-hidden="true"
-        title="Admin Access"
-        style={{ opacity: 0 }}
-      />
-
-      <Dialog open={showDialog} onOpenChange={setShowDialog}>
+    <div className="mt-2 flex justify-center">
+      <Dialog open={showDialog} onOpenChange={handleOpenChange}>
+        <DialogTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-8 text-xs text-muted-foreground"
+            aria-haspopup={adminMode || hasAdminAccess ? undefined : "dialog"}
+            aria-expanded={adminMode || hasAdminAccess ? undefined : showDialog}
+            onClick={handleClick}
+          >
+            {adminMode ? "Exit Command mode" : hasAdminAccess ? "Enter Command mode" : "Command sign in"}
+          </Button>
+        </DialogTrigger>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Admin Access</DialogTitle>
-            <DialogDescription>Enter your admin password to access administrative features.</DialogDescription>
+            <DialogTitle>Command sign in</DialogTitle>
+            <DialogDescription>Enter your password to open Command mode.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
             <div className="grid gap-4 py-4">
@@ -78,19 +82,25 @@ export function AdminAccessTrigger() {
                 <Input
                   id="password"
                   type="password"
+                  autoComplete="current-password"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "command-password-error" : undefined}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value)
+                    setError("")
+                  }}
                   className="col-span-3"
                 />
               </div>
-              {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+              {error && <p id="command-password-error" role="alert" className="text-red-500 text-sm text-center">{error}</p>}
             </div>
             <DialogFooter>
-              <Button type="submit">Enter Admin Mode</Button>
+              <Button type="submit">Enter Command mode</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   )
 }

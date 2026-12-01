@@ -28,6 +28,9 @@
 - `npm run build:engine` produces the trusted `artifacts/lw-serenity-engine.js` IIFE. Commit that artifact whenever engine source changes; LWMinions embeds the identical bytes and never executes JavaScript downloaded from the static host.
 - After rebuilding the engine artifact, run `npm run check:engine -- --fix` to sync it into the sibling `LWMinions` checkout and commit both copies together; plain `npm run check:engine` fails when the copies drift.
 - Mail generator defaults to a three-day range (today + next two days) in app time; keep its initial date span aligned with the date range selector quick-pick defaults.
+- Public Agenda preserves its selected range and day across section changes. Custom ranges have a visible 31-day limit and must fit narrow mobile viewports. Day tabs support arrow-key navigation, and closing the range picker returns focus to its trigger.
+- Event date inputs round-trip calendar date keys through the engine's tag-relative offset calculations. Add Event starts on the selected Agenda day, or today in app time when opened from Events.
+- Label server and local event times visibly. Tip image enlargement and Command sign-in must be keyboard accessible; unavailable shared tip links must offer a path back to all tips.
 - Admin publishing uploads only changed `conf/{tag}/*.json` deltas to S3 (`lib/publish/`); each replaced file is first archived to `archive/<path>/<name>.<ISO-datetime>.json`. Canonical comparisons ignore root `updated` timestamps so untouched files are never republished. See `DEPLOYMENT.md` for the required IAM policy and bucket CORS.
 
 ## Build, Test, and Development Commands

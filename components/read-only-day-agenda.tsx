@@ -6,7 +6,7 @@ import { useConfigData } from "@/hooks/use-config-data"
 import { useDateEvents } from "@/hooks/use-date-events"
 import { useTagData } from "@/hooks/use-tag-data"
 import { shouldShowRecurringEvent } from "@/lib/recurrence-utils"
-import { formatInAppTimezone } from "@/lib/date-utils"
+import { formatEventTimeLocally, formatInAppTimezone } from "@/lib/date-utils"
 import { compareEventsByOrderValue } from "@/lib/event-order"
 
 interface ReadOnlyDayAgendaProps {
@@ -25,9 +25,6 @@ export function ReadOnlyDayAgenda({ day, date, showLocalTime = false }: ReadOnly
   // State to manage all-day and time-specific events
   const [allDayEvents, setAllDayEvents] = useState<any[]>([])
   const [timeEvents, setTimeEvents] = useState<any[]>([])
-
-  // Local-time display is toggled globally from the top bar
-  const effectiveShowLocalTime = showLocalTime
 
   /**
    * Effect to filter and organize events for the current day
@@ -128,33 +125,6 @@ export function ReadOnlyDayAgenda({ day, date, showLocalTime = false }: ReadOnly
     setAllDayEvents(allDay)
   }, [events, day, date, isLoaded, tagConfig])
 
-  // Function to format local time
-  const formatLocalTime = (timeString: string): string => {
-    if (!timeString) return ""
-
-    // Parse the time string (format: "HH:MM")
-    const [hours, minutes] = timeString.split(":").map(Number)
-
-    // Create a date object for today
-    const date = new Date()
-
-    // Reset to midnight in local time
-    date.setHours(0, 0, 0, 0)
-
-    // Convert server time (UTC-2) to UTC
-    const utcHours = hours + 2
-
-    // Set the time in UTC
-    date.setUTCHours(utcHours, minutes, 0, 0)
-
-    // Format in local time with AM/PM
-    return new Intl.DateTimeFormat("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    }).format(date)
-  }
-
   /**
    * Helper function to get the effective value for a property
    */
@@ -191,11 +161,9 @@ export function ReadOnlyDayAgenda({ day, date, showLocalTime = false }: ReadOnly
               <ReadOnlyEventCard
                 key={event.id}
                 event={event}
-                day={day}
                 date={date}
-                showLocalTime={effectiveShowLocalTime}
+                showLocalTime={showLocalTime}
                 getEffectiveValue={getEffectiveValue}
-                formatLocalTime={formatLocalTime}
               />
             ))}
           </div>
@@ -211,11 +179,9 @@ export function ReadOnlyDayAgenda({ day, date, showLocalTime = false }: ReadOnly
               <ReadOnlyEventCard
                 key={event.id}
                 event={event}
-                day={day}
                 date={date}
-                showLocalTime={effectiveShowLocalTime}
+                showLocalTime={showLocalTime}
                 getEffectiveValue={getEffectiveValue}
-                formatLocalTime={formatLocalTime}
               />
             ))}
           </div>
@@ -232,20 +198,16 @@ export function ReadOnlyDayAgenda({ day, date, showLocalTime = false }: ReadOnly
 
 interface ReadOnlyEventCardProps {
   event: any
-  day: string
   date: Date
   showLocalTime?: boolean
   getEffectiveValue: (event: any, property: string) => any
-  formatLocalTime: (timeString: string) => string
 }
 
 function ReadOnlyEventCard({
   event,
-  day,
   date,
   showLocalTime = false,
   getEffectiveValue,
-  formatLocalTime,
 }: ReadOnlyEventCardProps) {
   // Get effective values for this day/date
   const isAllDay = getEffectiveValue(event, "isAllDay")
@@ -257,15 +219,17 @@ function ReadOnlyEventCard({
     <Card className="overflow-hidden">
       <CardContent className="flex items-start gap-x-3 p-2.5">
         {!isAllDay && startTime ? (
-          <div className="w-[4.6rem] shrink-0 sm:w-24">
+          <div className="w-[5.25rem] shrink-0 space-y-1 sm:w-28">
             <div className="text-[13px] font-semibold leading-tight tabular-nums">
+              <span className="block text-xs font-medium text-muted-foreground">Server time</span>
               {startTime}
               {endTime ? `\u2013${endTime}` : ""}
             </div>
             {showLocalTime && (
-              <div className="text-[10px] leading-tight text-muted-foreground">
-                {formatLocalTime(startTime)}
-                {endTime ? `\u2013${formatLocalTime(endTime)}` : ""}
+              <div className="text-xs leading-tight tabular-nums">
+                <span className="block font-medium text-muted-foreground">Local time</span>
+                {formatEventTimeLocally(date, startTime)}
+                {endTime ? ` – ${formatEventTimeLocally(date, endTime)}` : ""}
               </div>
             )}
           </div>

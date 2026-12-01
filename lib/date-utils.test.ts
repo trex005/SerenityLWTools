@@ -4,6 +4,7 @@ import {
   APP_TIMEZONE,
   addAppDays,
   formatInAppTimezone,
+  formatEventTimeLocally,
   getEndOfAppDay,
   getStartOfAppDay,
 } from "./date-utils"
@@ -31,4 +32,16 @@ test("addAppDays advances by whole app days", () => {
 
 test("APP_TIMEZONE constant is defined", () => {
   assert.ok(typeof APP_TIMEZONE === "string" && APP_TIMEZONE.length > 0)
+})
+
+test("event time uses the selected date's offset in the local timezone", () => {
+  const previousTimezone = process.env.TZ
+  process.env.TZ = "America/New_York"
+  try {
+    assert.equal(formatEventTimeLocally(new Date("2025-01-12T15:00:00Z"), "08:00"), "5:00 AM")
+    assert.equal(formatEventTimeLocally(new Date("2025-07-12T15:00:00Z"), "08:00"), "6:00 AM")
+  } finally {
+    if (previousTimezone === undefined) delete process.env.TZ
+    else process.env.TZ = previousTimezone
+  }
 })

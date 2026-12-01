@@ -1,8 +1,14 @@
-import { parseISO } from "date-fns"
-import { formatInAppTimezone, getDayOfWeek as getAppDayOfWeek, getStartOfAppDay } from "./date-utils"
-import { eventOccursOnDate, occursInCycle, resolveRecurrenceDateKey, type TagConfig } from "./serenity-engine/core"
+import { fromZonedTime } from "date-fns-tz"
+import { APP_TIMEZONE, formatInAppTimezone, getDayOfWeek as getAppDayOfWeek, getStartOfAppDay } from "./date-utils"
+import { dateKeyToDay, eventOccursOnDate, occursInCycle, resolveRecurrenceDateKey, type TagConfig } from "./serenity-engine/core"
 
 export type { TagConfig } from "./serenity-engine/core"
+
+/** Convert an app calendar date to an offset from the recurrence anchor. */
+export function recurrenceDateKeyToOffset(dateKey: string, startTag: string, tagConfig: TagConfig): number {
+  const tagStartDate = tagConfig.tags?.[startTag]?.startDate
+  return tagStartDate ? dateKeyToDay(dateKey) - dateKeyToDay(tagStartDate.slice(0, 10)) : 0
+}
 
 /**
  * Resolve an absolute Date from a tag-relative offset.
@@ -13,7 +19,8 @@ export function resolveRecurrenceDate(
   offsetDays: number,
   tagConfig: TagConfig,
 ): Date {
-  return getStartOfAppDay(parseISO(resolveRecurrenceDateKey(startTag, offsetDays, tagConfig)))
+  const dateKey = resolveRecurrenceDateKey(startTag, offsetDays, tagConfig)
+  return fromZonedTime(`${dateKey}T00:00:00`, APP_TIMEZONE)
 }
 
 export const getDayOfWeek = getAppDayOfWeek
