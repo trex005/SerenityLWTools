@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updated": "2026-11-20T21:19:24-02:00",
+  "updated": "2026-11-25T19:45:34-02:00",
   "operations": [
     {
       "kind": "owned",
@@ -127,7 +127,7 @@
           "tuesday"
         ],
         "variations": {},
-        "archived": false,
+        "archived": true,
         "recurrence": {
           "type": "days",
           "daysOfWeek": [
@@ -280,7 +280,7 @@
           "friday"
         ],
         "variations": {},
-        "archived": false,
+        "archived": true,
         "recurrence": {
           "type": "weeks",
           "daysOfWeek": [
@@ -373,7 +373,7 @@
           "tuesday"
         ],
         "variations": {},
-        "archived": false,
+        "archived": true,
         "recurrence": {
           "type": "weeks",
           "daysOfWeek": [
@@ -507,7 +507,7 @@
           "saturday"
         ],
         "variations": {},
-        "archived": false,
+        "archived": true,
         "recurrence": {
           "type": "weeks",
           "daysOfWeek": [
@@ -578,6 +578,47 @@
           "startTag": "1901rwn",
           "startOffset": 398
         }
+      }
+    },
+    {
+      "kind": "owned",
+      "event": {
+        "id": "4afb22f5-f42b-4996-888e-7843fdc788e4",
+        "title": "FACTION WAR! Only Plunder 1897, 1903, 1914, & 1918 Trucks! Win your Arms Race! Help us win our VS Battle! Win Desert Storm on Friday!",
+        "description": "",
+        "remindTomorrow": true,
+        "remindEndOfDay": false,
+        "includeInBriefing": true,
+        "includeOnWebsite": true,
+        "isAllDay": true,
+        "startTime": "09:00",
+        "endTime": "",
+        "days": [
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday"
+        ],
+        "variations": {},
+        "archived": false,
+        "recurrence": {
+          "type": "days",
+          "daysOfWeek": [
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday"
+          ],
+          "onPeriods": 1,
+          "offPeriods": 0,
+          "startTag": "1901rwn",
+          "startOffset": 401,
+          "endOffset": 405,
+          "startDate": "2025-01-05"
+        },
+        "order_value": -51
       }
     },
     {
