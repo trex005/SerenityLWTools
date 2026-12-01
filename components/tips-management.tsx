@@ -24,6 +24,7 @@ import { useOverrideDiff } from "@/hooks/use-override-diff"
 import { useToast } from "@/hooks/use-toast"
 import { listAdminEnabledTags } from "@/lib/scoped-storage"
 import { loadTipForTag, saveTipForTag } from "@/lib/tag-overrides"
+import { toRichTipContent } from "@/lib/tip-editor-content"
 import { clearConfigCache } from "@/lib/config-fetcher"
 
 import {
@@ -38,7 +39,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 
-type TipContentType = "text" | "html" | "image" | "embedded"
+type TipContentType = "html" | "embedded"
 type TipFormFieldsState = {
   title: string
   content: string
@@ -94,9 +95,7 @@ function TipTypeSelect({
         <SelectValue placeholder="Select content type" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="text">Text</SelectItem>
         <SelectItem value="html">Rich content</SelectItem>
-        <SelectItem value="image">Image</SelectItem>
         <SelectItem value="embedded">Embedded Content</SelectItem>
       </SelectContent>
     </Select>
@@ -264,36 +263,6 @@ function TipFormFields({
         />
       </div>
 
-      <div>
-        <Label htmlFor={`${idPrefix}-image-url`} className="flex items-center gap-2">
-          Image URL
-          {maybePill("imageUrl")}
-        </Label>
-        <Input
-          id={`${idPrefix}-image-url`}
-          value={localValues.imageUrl}
-          onChange={(e) => updateLocalField("imageUrl", e.target.value)}
-          onBlur={() => commitNow()}
-          placeholder="https://example.com/image.jpg"
-        />
-      </div>
-
-      {localValues.imageUrl && (
-        <div>
-          <Label>Image Preview</Label>
-          <div className="mt-2">
-            <img
-              src={localValues.imageUrl}
-              alt={localValues.title || "Tip image"}
-              className="max-h-48 rounded border border-border object-contain"
-              onError={(e) => {
-                ;(e.target as HTMLImageElement).style.display = "none"
-              }}
-            />
-          </div>
-        </div>
-      )}
-
       {localValues.type === "embedded" && (
         <div>
           <Label htmlFor={`${idPrefix}-embed-url`} className="flex items-center gap-2">
@@ -332,7 +301,12 @@ function TipFormFields({
             <input type="checkbox" checked={sourceMode} onChange={event => setSourceMode(event.target.checked)} />
             Edit source (preserves custom HTML)
           </label>
-          {sourceMode ? <Textarea value={localValues.content} onChange={event => {
+          {sourceMode ? <Textarea
+            id={`${idPrefix}-content`}
+            aria-label="Tip HTML source"
+            className="h-[50vh] min-h-[320px] resize-y font-mono leading-6"
+            spellCheck={false}
+            value={localValues.content} onChange={event => {
             const next = { ...localValues, content: event.target.value }
             setLocalValues(next)
             commitNow(next)
@@ -413,16 +387,13 @@ export function TipsManagement({ forceRefresh }: { forceRefresh?: string }) {
       .replace(/^-+|-+$/g, "")
 
   const buildDraftFromTip = (tip: any) => {
-    const inferredType = (
-      tip.type ||
-      (tip.embedUrl ? "embedded" : tip.isHtml ? "html" : tip.imageUrl ? "image" : "text")
-    ) as "text" | "html" | "image" | "embedded"
+    const inferredType: TipContentType = tip.type === "embedded" || (!tip.type && tip.embedUrl) ? "embedded" : "html"
     return {
       title: tip.title || "",
-      content: tip.content || "",
+      content: inferredType === "html" ? toRichTipContent(tip) : tip.content || "",
       type: inferredType,
       embedUrl: tip.embedUrl || "",
-      imageUrl: tip.imageUrl || "",
+      imageUrl: "",
       customId: tip.customId || "",
     }
   }
@@ -480,7 +451,7 @@ export function TipsManagement({ forceRefresh }: { forceRefresh?: string }) {
       return
     }
     const targetTag = tipTargetTags[tip.id] ?? activeTag
-    const nextType = (edited.type || "text") as "text" | "html" | "image" | "embedded"
+    const nextType = (edited.type || "html") as TipContentType
     const rawCustomId = edited.customId ?? tip.customId ?? ""
     const payload = {
       ...tip,
@@ -948,7 +919,7 @@ export function TipsManagement({ forceRefresh }: { forceRefresh?: string }) {
                               content: draft?.content ?? tip.content ?? "",
                               customId: draft?.customId ?? tip.customId ?? "",
                               imageUrl: draft?.imageUrl ?? tip.imageUrl ?? "",
-                              type: (draft?.type ?? tip.type ?? "text") as TipContentType,
+                              type: (draft?.type ?? "html") as TipContentType,
                               embedUrl: draft?.embedUrl ?? tip.embedUrl ?? "",
                             }}
                             onValuesChange={(nextValues) =>
@@ -958,7 +929,7 @@ export function TipsManagement({ forceRefresh }: { forceRefresh?: string }) {
                                   content: prev[tip.id]?.content ?? tip.content ?? "",
                                   customId: prev[tip.id]?.customId ?? tip.customId ?? "",
                                   imageUrl: prev[tip.id]?.imageUrl ?? tip.imageUrl ?? "",
-                                  type: (prev[tip.id]?.type ?? tip.type ?? "text") as TipContentType,
+                                  type: (prev[tip.id]?.type ?? "html") as TipContentType,
                                   embedUrl: prev[tip.id]?.embedUrl ?? tip.embedUrl ?? "",
                                 }
                                 if (areTipFormValuesEqual(currentValues, nextValues)) {
