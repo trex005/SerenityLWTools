@@ -1,3 +1,4 @@
+import { resolveExceptions } from "./exceptions"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
@@ -87,7 +88,11 @@ test("managed legacy IDs preserve editorial metadata and positive overrides cann
   const result = materializeRotatingEvent(original, { alternating }, "2025-03-12", "leaf", config)
   for (const key of Object.keys(original)) assert.deepEqual(result[key], original[key as keyof typeof original])
   assert.equal(eventOccursOnDate(result, "2025-03-12", config), false)
-  assert.equal(occurs({ ...event("zombie", "alternating"), dateIncludeOverrides: { "2025-03-05": false } }, { alternating }, "2025-03-05"), false)
+  const hidden = materializeRotatingEvent({
+    ...event("zombie", "alternating"),
+    exceptions: [{ id: "cancel-wednesday", when: "date", date: "2025-03-05", action: "cancel" }],
+  }, { alternating }, "2025-03-05", "leaf", config)
+  assert.deepEqual(resolveExceptions(hidden, "2025-03-05", config), [])
   assert.equal(eventAutomation({ ...original, id: "custom-zombie" }), undefined)
   assert.equal(eventAutomation({ ...original, automation: null }), undefined)
 })

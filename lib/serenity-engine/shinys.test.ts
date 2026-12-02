@@ -70,6 +70,21 @@ test("malformed and ambiguous ranges report actionable group errors", () => {
   assert.throws(() => calculateShinysSnapshot(12, [[11, 15], [12, 17]], servers), /exactly one server group/)
 })
 
+test("the numeric SHINYs query follows a moved phase to its new date", () => {
+  const layers: ConfigurationLayer[] = [{
+    tag: "root",
+    config: { tags: { root: { startDate: "1970-01-01" } }, shinys: { serverId: 12, snapshot } },
+    eventOperations: normalizeEventOperations({ schemaVersion: 2, operations: [{
+      kind: "owned",
+      event: { id: "phase0", title: "Phase", shinysPhase: 0, exceptions: [{
+        id: "rescheduled", when: "date", date: "1970-01-04", action: "move", toDate: "1970-01-05",
+      }] },
+    }] }),
+  }]
+  assert.deepEqual(shinysForDate({ layers, date: "1970-01-04" }).servers, [])
+  assert.deepEqual(shinysForDate({ layers, date: "1970-01-05" }).servers, [11])
+})
+
 test("a malformed nearer snapshot cannot override a valid inherited snapshot", () => {
   const conflicting = { ...snapshot, phases: [[11, 12], [12, 13], [14]] }
   const layers = [settings({ serverId: 12, snapshot }), settings({ snapshot: conflicting })]

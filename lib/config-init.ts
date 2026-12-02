@@ -13,9 +13,6 @@ export const initialConfig = {
       days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
       remindTomorrow: false,
       remindEndOfDay: false,
-      variations: {},
-      dateOverrides: {},
-      dateIncludeOverrides: {},
       archived: false,
       recurrence: {
         type: "weeks",

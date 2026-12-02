@@ -26,6 +26,7 @@ var LWSerenityEngine = (() => {
     calculateShinysSnapshot: () => calculateShinysSnapshot,
     composeConfiguration: () => composeConfiguration,
     composeEventsForDate: () => composeEventsForDate,
+    composeOccurrencesForDate: () => composeOccurrencesForDate,
     generateAgenda: () => generateAgenda,
     generateAgendaFromLayers: () => generateAgendaFromLayers,
     generateDailyReminders: () => generateDailyReminders,
@@ -69,6 +70,10 @@ var LWSerenityEngine = (() => {
     }
     return Math.floor(timestamp / DAY_MS);
   };
+  var validateDateKey = (dateKey) => {
+    dateKeyToDay(dateKey);
+    return dateKey;
+  };
   var validateReportDateRange = (startDate, endDate) => {
     const start = dateKeyToDay(startDate);
     const end = dateKeyToDay(endDate);
@@ -98,13 +103,7 @@ var LWSerenityEngine = (() => {
     const inOnBlock = position < safePeriodDays * effectiveOn;
     return inOnBlock && (!allowedWeekdays?.length || allowedWeekdays.includes(weekdayForDateKey(targetDateKey)));
   };
-  var eventOccursOnDate = (event, targetDateKey, tagConfig, adminModeView = false) => {
-    if (!adminModeView) {
-      const included = event.dateIncludeOverrides?.[targetDateKey];
-      if (included === false) return false;
-      const managed = event.shinysPhase === 0 || event.shinysPhase === 1 || event.shinysPhase === 2 || !!event.automation;
-      if (included === true && !managed) return true;
-    }
+  var eventOccursOnDate = (event, targetDateKey, tagConfig) => {
     const recurrence = event.recurrence;
     if (!recurrence || recurrence.type !== "days" && recurrence.type !== "weeks" && recurrence.type !== "month_end") return false;
     try {
@@ -128,6 +127,46 @@ var LWSerenityEngine = (() => {
       return false;
     }
   };
+
+  // lib/serenity-engine/legacy-event-exceptions.ts
+  function normalizeLegacyEvent(event) {
+    if (!event || !("variations" in event || "dateOverrides" in event || "dateIncludeOverrides" in event)) return event;
+    const { variations, dateOverrides, dateIncludeOverrides, ...rest } = event;
+    if (Array.isArray(rest.exceptions)) return rest;
+    const rules = [];
+    for (const [date, included] of Object.entries(dateIncludeOverrides ?? {})) {
+      rules.push({ id: `legacy-inclusion-${date}`, when: "date", date, action: included ? "include" : "cancel" });
+    }
+    for (const [kind, patches] of [["weekday", variations], ["date", dateOverrides]]) {
+      for (const [key, patch] of Object.entries(patches ?? {})) {
+        if (!patch || typeof patch !== "object") continue;
+        const { hidden, ...fields } = patch;
+        const changes = {};
+        for (const field of [
+          "startTime",
+          "endTime",
+          "description",
+          "isAllDay",
+          "title",
+          "color",
+          "order_value",
+          "includeOnWebsite",
+          "includeInBriefing",
+          "remindTomorrow",
+          "remindEndOfDay"
+        ]) {
+          if (fields[field] !== void 0) changes[field] = fields[field];
+        }
+        if (!hidden && !Object.keys(changes).length) continue;
+        rules.push({
+          id: `legacy-${kind}-${key}`,
+          ...kind === "weekday" ? { when: kind, weekdays: [key] } : { when: kind, date: key },
+          ...hidden ? { action: "cancel" } : { action: "change", changes }
+        });
+      }
+    }
+    return rules.length ? { ...rest, exceptions: rules } : rest;
+  }
 
   // lib/shinys-migration.ts
   var legacyPhases = /* @__PURE__ */ new Map([
@@ -622,6 +661,92 @@ var LWSerenityEngine = (() => {
     return result;
   };
 
+  // lib/serenity-engine/exceptions.ts
+  function rulesFor(event) {
+    return Array.isArray(event.exceptions) ? event.exceptions.filter((rule) => rule && typeof rule === "object") : [];
+  }
+  function validDate(value) {
+    if (typeof value !== "string") return false;
+    try {
+      validateDateKey(value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  var changeFields = [
+    "title",
+    "color",
+    "order_value",
+    "startTime",
+    "endTime",
+    "isAllDay",
+    "description",
+    "includeOnWebsite",
+    "includeInBriefing",
+    "remindTomorrow",
+    "remindEndOfDay"
+  ];
+  function projectSource(event, source, target, config, _adminModeView) {
+    const rules = rulesFor(event);
+    const scheduled = eventOccursOnDate(event, source, config);
+    if (!scheduled) {
+      const managed = [0, 1, 2].includes(event.shinysPhase) || Boolean(event.automation);
+      const included = rules.some((rule) => rule.when === "date" && rule.action === "include" && rule.date === source);
+      if (managed || !included) return;
+    }
+    const weekday = weekdayForDateKey(source);
+    const projected = { ...event, occurrenceSourceDate: source };
+    let destination = source;
+    let suffix = "";
+    for (const kind of ["weekday", "first", "final", "date"]) {
+      const applicable = rules.filter((rule) => rule.when === kind);
+      if (!applicable.length) continue;
+      if (kind === "first" || kind === "final") {
+        if (!scheduled) continue;
+        const neighbor = addDateKeyDays(source, kind === "first" ? -1 : 1);
+        if (eventOccursOnDate(event, neighbor, config)) continue;
+      }
+      for (const rule of applicable) {
+        if (kind === "weekday" && !rule.weekdays?.includes(weekday)) continue;
+        if (kind === "date" && rule.date !== source) continue;
+        if (rule.action === "cancel") {
+          destination = void 0;
+          continue;
+        }
+        if (rule.action === "move") {
+          if (kind !== "date" || !validDate(rule.toDate)) continue;
+          destination = rule.toDate;
+        } else if (rule.action !== "change" && rule.action !== "include") continue;
+        const changes = rule.changes;
+        if (!changes) continue;
+        for (const key of changeFields) {
+          if (changes[key] !== void 0) projected[key] = changes[key];
+        }
+        if (typeof changes.titleSuffix === "string") suffix = changes.titleSuffix.trim();
+      }
+    }
+    if (destination !== target) return;
+    if (suffix) projected.title = [projected.title, suffix].filter(Boolean).join(" ");
+    return projected;
+  }
+  function resolveExceptions(event, dateKey, tagConfig, resolveSource, adminModeView = false) {
+    const result = [];
+    const original = projectSource(event, dateKey, dateKey, tagConfig, adminModeView);
+    if (original) result.push(original);
+    const inbound = /* @__PURE__ */ new Set();
+    for (const rule of rulesFor(event)) {
+      if (rule.when === "date" && rule.action === "move" && rule.toDate === dateKey && rule.date !== dateKey && validDate(rule.date)) inbound.add(rule.date);
+    }
+    for (const sourceDate of [...inbound].sort()) {
+      const source = resolveSource ? resolveSource(sourceDate) : { event, tagConfig };
+      if (!source || source.event.archived) continue;
+      const projection = projectSource(source.event, sourceDate, dateKey, source.tagConfig, adminModeView);
+      if (projection) result.push(projection);
+    }
+    return result;
+  }
+
   // lib/serenity-engine/composition.ts
   var isObject2 = (value) => Object.prototype.toString.call(value) === "[object Object]";
   var clone2 = (value) => JSON.parse(JSON.stringify(value));
@@ -672,7 +797,7 @@ var LWSerenityEngine = (() => {
       const tipDeletes = /* @__PURE__ */ new Set([...layer.tipTombstones ?? [], ...layer.tipOverrides?.deletedIds ?? []]);
       tips = mergeItemLayer(tips, layerTips, tipDeletes);
     }
-    return { tagConfig: config, events: Object.values(events), tips: Object.values(tips) };
+    return { tagConfig: config, events: Object.values(events).map(normalizeLegacyEvent), tips: Object.values(tips) };
   };
   var managedPhase = (event) => {
     if (!event) return void 0;
@@ -779,52 +904,88 @@ var LWSerenityEngine = (() => {
     }
     return {
       tagConfig,
-      events: Object.values(effectiveEvents),
+      events: Object.values(effectiveEvents).map(normalizeLegacyEvent),
       activeSourceTags,
       sourceTagById,
       localOwnedIds: Object.entries(sourceTagById).filter(([, tag]) => tag === effectiveLocalTag).map(([id]) => id)
     };
   };
+  function occurrencesForDate(schedules, date, tagConfig, sourceComposition, adminModeView = false) {
+    const sourceDates = /* @__PURE__ */ new Map();
+    return schedules.flatMap((raw) => {
+      const schedule = normalizeLegacyEvent(raw);
+      if (!schedule || schedule.archived) return [];
+      const getSource = sourceComposition && ((sourceDate) => {
+        let source = sourceDates.get(sourceDate);
+        if (!source) {
+          const composed = sourceComposition(sourceDate);
+          source = { tagConfig: composed.tagConfig, events: new Map(composed.events.map((event2) => [event2.id, normalizeLegacyEvent(event2)])) };
+          sourceDates.set(sourceDate, source);
+        }
+        const event = source.events.get(schedule.id);
+        return event && !event.archived ? { event, tagConfig: source.tagConfig } : void 0;
+      });
+      return resolveExceptions(schedule, date, tagConfig, getSource, adminModeView).map((event) => ({ event, schedule }));
+    });
+  }
+  function composeOccurrencesForDate(input, adminModeView = false) {
+    const composed = composeEventsForDate(input);
+    const cache = /* @__PURE__ */ new Map([[input.date, composed]]);
+    const sourceFor = (date) => {
+      let source = cache.get(date);
+      if (!source) {
+        source = composeEventsForDate({ ...input, date });
+        cache.set(date, source);
+      }
+      return source;
+    };
+    const result = occurrencesForDate(composed.events, input.date, composed.tagConfig, sourceFor, adminModeView);
+    const dates = /* @__PURE__ */ new Set();
+    const collect = (value) => {
+      if (!value || typeof value !== "object") return;
+      const item = value;
+      if (item.when === "date" && typeof item.date === "string") {
+        try {
+          dateKeyToDay(item.date);
+          dates.add(item.date);
+        } catch {
+        }
+      }
+      for (const child of Object.values(value)) collect(child);
+    };
+    for (const layer of input.layers) collect(layer.eventOperations);
+    const seen = new Set(result.map(({ event }) => JSON.stringify([event.id, event.occurrenceSourceDate])));
+    for (const date of dates) {
+      const source = sourceFor(date);
+      for (const occurrence of occurrencesForDate(source.events, input.date, source.tagConfig, sourceFor, adminModeView)) {
+        if (occurrence.event.occurrenceSourceDate !== date) continue;
+        const key = JSON.stringify([occurrence.event.id, date]);
+        if (!seen.has(key)) {
+          seen.add(key);
+          result.push(occurrence);
+        }
+      }
+    }
+    return result;
+  }
   function shinysForDate(input) {
-    const { tagConfig, events } = composeEventsForDate(input);
     const settings = resolveShinysSettings(input.layers);
-    const weekday = weekdayForDateKey(input.date);
     const servers = /* @__PURE__ */ new Set();
-    for (const event of events) {
+    for (const { event } of composeOccurrencesForDate(input)) {
       const phase = managedPhase(event);
-      if (phase === void 0 || event.archived || !eventOccursOnDate(event, input.date, tagConfig)) continue;
-      const dateOverride = event.dateOverrides?.[input.date];
-      const variation = event.variations?.[weekday];
-      if (dateOverride?.hidden === true || variation?.hidden === true) continue;
-      for (const id of shinysPhaseServers(settings, phase)) servers.add(id);
+      if (phase !== void 0) for (const id of shinysPhaseServers(settings, phase)) servers.add(id);
     }
     return { servers: [...servers].sort((a, b) => a - b) };
   }
 
   // lib/serenity-engine/reports/reminders.ts
   var BULLET_PREFIX = "\u2022 ";
-  var effectiveValue = (event, dateKey, weekday, property) => {
-    const dateValue = event?.dateOverrides?.[dateKey]?.[property];
-    if (dateValue !== void 0) return dateValue;
-    const variationValue = event?.variations?.[weekday]?.[property];
-    return variationValue !== void 0 ? variationValue : event?.[property];
-  };
-  var visibleEvents = (events, dateKey, tagConfig) => {
-    const weekday = weekdayForDateKey(dateKey);
-    return events.filter((event) => {
-      if (!event || event.archived || !eventOccursOnDate(event, dateKey, tagConfig)) return false;
-      if (event.dateOverrides?.[dateKey]?.hidden === true) return false;
-      if (event.variations?.[weekday]?.hidden === true) return false;
-      return event.dateIncludeOverrides?.[dateKey] !== false;
-    });
-  };
-  var reminderLine = (event, dateKey) => {
-    const weekday = weekdayForDateKey(dateKey);
-    const rawTitle = effectiveValue(event, dateKey, weekday, "title") ?? event.title ?? "Untitled event";
+  var reminderLine = (event) => {
+    const rawTitle = event.title ?? "Untitled event";
     const title = typeof rawTitle === "string" ? rawTitle.trim() || "Untitled event" : "Untitled event";
-    const rawStart = effectiveValue(event, dateKey, weekday, "startTime");
+    const rawStart = event.startTime;
     const startTime = typeof rawStart === "string" ? rawStart.trim() : "";
-    const rawAllDay = effectiveValue(event, dateKey, weekday, "isAllDay");
+    const rawAllDay = event.isAllDay;
     const isAllDay = typeof rawAllDay === "boolean" ? rawAllDay : false;
     const hasTimedStart = Boolean(startTime) && !isAllDay;
     return {
@@ -856,18 +1017,10 @@ var LWSerenityEngine = (() => {
     if (minutes) parts2.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
     return parts2.join(" ");
   };
-  var generateDailyReminders = ({
-    events,
-    tagConfig,
-    reportDate,
-    minutesUntilReset
-  }) => {
-    const tomorrow = addDateKeyDays(reportDate, 1);
-    const todayEvents = visibleEvents(events, reportDate, tagConfig);
-    const tomorrowEvents = visibleEvents(events, tomorrow, tagConfig);
-    const select = (items, dateKey, property) => items.filter((event) => Boolean(effectiveValue(event, dateKey, weekdayForDateKey(dateKey), property))).map((event) => reminderLine(event, dateKey)).sort(compareLines).map(({ line }) => line);
-    const dayReminders = select(todayEvents, reportDate, "remindEndOfDay");
-    const tomorrowReminders = select(tomorrowEvents, tomorrow, "remindTomorrow");
+  var reminderReport = (todayEvents, tomorrowEvents, minutesUntilReset) => {
+    const select = (items, property) => items.filter((event) => Boolean(event[property])).map(reminderLine).sort(compareLines).map(({ line }) => line);
+    const dayReminders = select(todayEvents, "remindEndOfDay");
+    const tomorrowReminders = select(tomorrowEvents, "remindTomorrow");
     const sections = [`Reset in ${duration(minutesUntilReset)}!`];
     if (tomorrowReminders.length) sections.push(`Tomorrow:
 ${tomorrowReminders.join("\n")}`);
@@ -881,32 +1034,23 @@ ${dayReminders.join("\n")}`);
       tomorrowEventCount: tomorrowEvents.length
     };
   };
+  var generateDailyReminders = ({
+    events,
+    tagConfig,
+    reportDate,
+    minutesUntilReset
+  }) => {
+    const resolve = (date) => occurrencesForDate(events, date, tagConfig).map(({ event }) => event);
+    return reminderReport(resolve(reportDate), resolve(addDateKeyDays(reportDate, 1)), minutesUntilReset);
+  };
   var generateDailyRemindersFromLayers = ({
     layers,
     localTag,
     reportDate,
     minutesUntilReset
   }) => {
-    const tomorrow = addDateKeyDays(reportDate, 1);
-    const todayComposition = composeEventsForDate({ layers, localTag, date: reportDate });
-    const tomorrowComposition = composeEventsForDate({ layers, localTag, date: tomorrow });
-    const today = visibleEvents(todayComposition.events, reportDate, todayComposition.tagConfig);
-    const next = visibleEvents(tomorrowComposition.events, tomorrow, tomorrowComposition.tagConfig);
-    const select = (items, dateKey, property) => items.filter((event) => Boolean(effectiveValue(event, dateKey, weekdayForDateKey(dateKey), property))).map((event) => reminderLine(event, dateKey)).sort(compareLines).map(({ line }) => line);
-    const dayReminders = select(today, reportDate, "remindEndOfDay");
-    const tomorrowReminders = select(next, tomorrow, "remindTomorrow");
-    const sections = [`Reset in ${duration(minutesUntilReset)}!`];
-    if (tomorrowReminders.length) sections.push(`Tomorrow:
-${tomorrowReminders.join("\n")}`);
-    if (dayReminders.length) sections.push(`Reminders:
-${dayReminders.join("\n")}`);
-    return {
-      content: sections.join("\n\n"),
-      dayReminders,
-      tomorrowReminders,
-      todayEventCount: today.length,
-      tomorrowEventCount: next.length
-    };
+    const resolve = (date) => composeOccurrencesForDate({ layers, localTag, date }).map(({ event }) => event);
+    return reminderReport(resolve(reportDate), resolve(addDateKeyDays(reportDate, 1)), minutesUntilReset);
   };
 
   // lib/serenity-engine/reports/agenda.ts
@@ -930,28 +1074,14 @@ ${dayReminders.join("\n")}`);
     for (let index = 0; index < value.length; index += 1) hash = (hash << 5) - hash + value.charCodeAt(index) | 0;
     return String(hash);
   };
-  var effectiveValue2 = (event, property, weekday, dateKey) => {
-    const dateValue = event.dateOverrides?.[dateKey]?.[property];
-    if (dateValue !== void 0) return dateValue;
-    const variationValue = event.variations?.[weekday]?.[property];
-    return variationValue !== void 0 ? variationValue : event[property];
-  };
-  var includedOnDate = (event, dateKey, tagConfig) => {
-    if (!event || event.archived || event.includeInBriefing === false) return false;
-    if (!eventOccursOnDate(event, dateKey, tagConfig)) return false;
-    const weekday = weekdayForDateKey(dateKey);
-    if (event.dateOverrides?.[dateKey]?.hidden === true) return false;
-    if (event.variations?.[weekday]?.hidden === true) return false;
-    return event.dateIncludeOverrides?.[dateKey] !== false;
-  };
   var orderValue = (event) => Number.isFinite(event?.order_value) ? event.order_value : 0;
   var eventTitle = (event) => typeof event?.title === "string" && event.title.trim() ? event.title : event?.id ? `[Untitled event: ${event.id}]` : "[Untitled event]";
-  var compareForDate = (a, b, weekday, dateKey) => {
-    const aAllDay = Boolean(effectiveValue2(a, "isAllDay", weekday, dateKey));
-    const bAllDay = Boolean(effectiveValue2(b, "isAllDay", weekday, dateKey));
+  var compareForDate = (a, b) => {
+    const aAllDay = Boolean(a.isAllDay);
+    const bAllDay = Boolean(b.isAllDay);
     if (aAllDay !== bAllDay) return aAllDay ? 1 : -1;
     if (!aAllDay) {
-      const time = String(effectiveValue2(a, "startTime", weekday, dateKey) || "00:00").localeCompare(String(effectiveValue2(b, "startTime", weekday, dateKey) || "00:00"));
+      const time = String(a.startTime || "00:00").localeCompare(String(b.startTime || "00:00"));
       if (time) return time;
     } else {
       const order = orderValue(a) - orderValue(b);
@@ -976,9 +1106,7 @@ ${dayReminders.join("\n")}`);
     const tomorrow = referenceDate ? addDateKeyDays(referenceDate, 1) : void 0;
     let eventCount = 0;
     for (let dateKey = startDate; dateKey <= endDate; dateKey = addDateKeyDays(dateKey, 1)) {
-      const { events, tagConfig } = resolve(dateKey);
-      const weekday = weekdayForDateKey(dateKey);
-      const dateEvents = events.filter((event) => includedOnDate(event, dateKey, tagConfig)).sort((a, b) => compareForDate(a, b, weekday, dateKey));
+      const dateEvents = resolve(dateKey).filter((event) => event.includeInBriefing !== false).sort(compareForDate);
       if (!dateEvents.length) continue;
       let header = dayHeader(dateKey);
       if (dateKey === referenceDate) header = `Today: ${header}`;
@@ -986,10 +1114,10 @@ ${dayReminders.join("\n")}`);
       content += `${header}
 `;
       for (const event of dateEvents) {
-        const isAllDay = Boolean(effectiveValue2(event, "isAllDay", weekday, dateKey));
-        const startTime = effectiveValue2(event, "startTime", weekday, dateKey);
-        const endTime = effectiveValue2(event, "endTime", weekday, dateKey);
-        const description = effectiveValue2(event, "description", weekday, dateKey);
+        const isAllDay = Boolean(event.isAllDay);
+        const startTime = event.startTime;
+        const endTime = event.endTime;
+        const description = event.description;
         let time = "";
         if (!isAllDay && startTime) time = `${startTime}${endTime ? ` - ${endTime}` : ""}: `;
         content += `- ${time}${event.title}`;
@@ -1015,7 +1143,7 @@ ${formatIndentedDescription(String(description))}`;
     endDate,
     referenceDate
   }) => generateAgendaWithResolver({
-    resolve: () => ({ events, tagConfig }),
+    resolve: (date) => occurrencesForDate(events, date, tagConfig).map(({ event }) => event),
     startDate,
     endDate,
     referenceDate
@@ -1027,7 +1155,7 @@ ${formatIndentedDescription(String(description))}`;
     endDate,
     referenceDate
   }) => generateAgendaWithResolver({
-    resolve: (date) => composeEventsForDate({ layers, localTag, date }),
+    resolve: (date) => composeOccurrencesForDate({ layers, localTag, date }).map(({ event }) => event),
     startDate,
     endDate,
     referenceDate

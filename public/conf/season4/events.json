@@ -114,7 +114,6 @@
           "friday",
           "saturday"
         ],
-        "variations": {},
         "order": {},
         "archived": false,
         "recurrence": {
@@ -151,7 +150,6 @@
         "days": [
           "tuesday"
         ],
-        "variations": {},
         "order": {},
         "archived": false,
         "recurrence": {
@@ -182,7 +180,6 @@
         "days": [
           "friday"
         ],
-        "variations": {},
         "order": {},
         "archived": false,
         "recurrence": {
@@ -213,7 +210,6 @@
         "days": [
           "sunday"
         ],
-        "variations": {},
         "order": {
           "sunday": -3
         },
@@ -246,7 +242,6 @@
         "days": [
           "monday"
         ],
-        "variations": {},
         "order": {},
         "archived": false,
         "recurrence": {
@@ -282,7 +277,6 @@
           "friday",
           "saturday"
         ],
-        "variations": {},
         "order": {
           "monday": -1,
           "tuesday": -1,
@@ -326,7 +320,6 @@
           "wednesday",
           "saturday"
         ],
-        "variations": {},
         "order": {},
         "archived": false,
         "recurrence": {
@@ -364,7 +357,6 @@
           "friday",
           "saturday"
         ],
-        "variations": {},
         "order": {
           "monday": -2,
           "tuesday": -2,

@@ -9,10 +9,10 @@
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Edit, Trash2, Archive, X, Clock, Mail, Globe } from "lucide-react"
+import { Edit, Trash2, Archive, CalendarClock, Mail, Globe } from "lucide-react"
 import { useEvents } from "@/hooks/use-events"
 import { useTagData } from "@/hooks/use-tag-data"
-import { useState, type MouseEvent, useRef, useEffect } from "react"
+import { useState, type MouseEvent } from "react"
 import { EventDialog } from "@/components/event-dialog"
 import {
   AlertDialog,
@@ -25,7 +25,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { formatRecurrence } from "@/lib/recurrence-utils"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import type { DiffInfo } from "@/lib/config-diff"
 import { formatEventTimeLocally, formatInAppTimezone } from "@/lib/date-utils"
@@ -33,119 +32,24 @@ import { formatEventTimeLocally, formatInAppTimezone } from "@/lib/date-utils"
 // Update the EventCardProps interface to include showLocalTime
 interface EventCardProps {
   event: any // The event to display
-  day: string // The current day (for showing day-specific variations)
+  schedule: any // Authored event for series and occurrence editing
   date: Date // The specific date being displayed
   showLocalTime?: boolean
   overrideInfo?: DiffInfo
 }
 
 // Update the function signature to include the new prop
-export function EventCard({ event, day, date, showLocalTime = false, overrideInfo }: EventCardProps) {
+export function EventCard({ event, schedule, date, showLocalTime = false, overrideInfo }: EventCardProps) {
   // State for dialogs
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
-  // State for inline time editing
-  const [isEditingTime, setIsEditingTime] = useState(false)
-  const [editStartHour, setEditStartHour] = useState("09")
-  const [editStartMinute, setEditStartMinute] = useState("00")
-  const [editEndHour, setEditEndHour] = useState("10")
-  const [editEndMinute, setEditEndMinute] = useState("00")
-  const [hasEndTime, setHasEndTime] = useState(false)
-
-  // Ref for the time editor container to handle outside clicks
-  const timeEditorRef = useRef<HTMLDivElement>(null)
-
-  // Get delete function from store
-  const { deleteEvent, archiveEvent, updateDateOverride } = useEvents()
+  const [editOccurrence, setEditOccurrence] = useState(false)
+  const { deleteEvent, archiveEvent } = useEvents()
   const { tagConfig } = useTagData()
-
-  // Get timezone preferences
-  // Remove: const { useLocalTimeZone, convertToLocalTime, formatTimeDisplay, convertToServerTime } = useTimeZone()
-
-  // Standard order of days for sorting
-  const dayOrder = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
-
-  // Format the date as YYYY-MM-DD for use with dateOverrides
-  const dateString = formatInAppTimezone(date, "yyyy-MM-dd")
-
-  // Check if there's a date override for this specific date
-  const hasDateOverride = event.dateOverrides && event.dateOverrides[dateString]
-
+  const hasOverrides = Boolean(overrideInfo?.overrideKeys?.length)
   const overrideKeys = overrideInfo?.overrideKeys ?? []
-  const hasOverrides = overrideKeys.length > 0
-
-  /**
-   * Helper function to get the effective value for a property
-   * Takes into account date-specific overrides first, then day-specific variations
-   */
-  const getEffectiveValue = (property: string) => {
-    // First check for date-specific override
-    if (
-      event.dateOverrides &&
-      event.dateOverrides[dateString] &&
-      event.dateOverrides[dateString][property] !== undefined
-    ) {
-      return event.dateOverrides[dateString][property]
-    }
-
-    // Then check for day-specific variation
-    if (event.variations && event.variations[day] && event.variations[day][property] !== undefined) {
-      return event.variations[day][property]
-    }
-
-    // Fall back to the main event property
-    return event[property]
-  }
-
-  // Get effective values for this day/date
-  const isAllDay = getEffectiveValue("isAllDay")
-  const startTime = getEffectiveValue("startTime")
-  const endTime = getEffectiveValue("endTime")
-  const description = getEffectiveValue("description")
-
-  // Initialize time editor values when editing starts
-  useEffect(() => {
-    if (isEditingTime && startTime) {
-      const [hour, minute] = startTime.split(":")
-      setEditStartHour(hour)
-      setEditStartMinute(minute)
-
-      if (endTime) {
-        const [endHour, endMinute] = endTime.split(":")
-        setEditEndHour(endHour)
-        setEditEndMinute(endMinute)
-        setHasEndTime(true)
-      } else {
-        setHasEndTime(false)
-      }
-    }
-  }, [isEditingTime, startTime, endTime])
-
-  // Handle clicks outside the time editor
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      // Don't close if clicking on a Select component or its dropdown
-      const target = event.target as HTMLElement
-      if (target.closest('[role="combobox"]') || target.closest('[role="listbox"]')) {
-        return
-      }
-
-      if (timeEditorRef.current && !timeEditorRef.current.contains(target)) {
-        setIsEditingTime(false)
-      }
-    }
-
-    // Add event listener when editing
-    if (isEditingTime) {
-      document.addEventListener("mousedown", handleClickOutside as any)
-    }
-
-    // Clean up
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside as any)
-    }
-  }, [isEditingTime])
+  const { isAllDay, startTime, endTime, description } = event
 
   /**
    * Helper function to check if the event is included on the website for the current day/date
@@ -174,7 +78,7 @@ export function EventCard({ event, day, date, showLocalTime = false, overrideInf
   const handleEditClick = (e: MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    console.log("Edit button clicked for event:", event.id)
+    setEditOccurrence(false)
     setEditDialogOpen(true)
   }
 
@@ -216,70 +120,15 @@ export function EventCard({ event, day, date, showLocalTime = false, overrideInf
     archiveEvent(event.id, date ? formatInAppTimezone(date, "yyyy-MM-dd") : undefined)
   }
 
-  /**
-   * Function to handle time click
-   * Opens the inline time editor
-   */
-  const handleTimeClick = (e: MouseEvent) => {
-    if (isAllDay) return // Don't allow editing time for all-day events
-
-    e.preventDefault()
-    e.stopPropagation()
-    setIsEditingTime(true)
+  const editThisOccurrence = () => {
+    setEditOccurrence(true)
+    setEditDialogOpen(true)
   }
-
-  /**
-   * Function to save time changes
-   * Updates the date override for this specific date
-   */
-  const saveTimeChanges = () => {
-    const newStartTime = `${editStartHour}:${editStartMinute}`
-    const newEndTime = hasEndTime ? `${editEndHour}:${editEndMinute}` : ""
-
-    // Convert times to server time if we're in local time mode
-    const startTimeToSave = newStartTime
-    const endTimeToSave = hasEndTime ? newEndTime : ""
-
-    // Create or update the date override
-    updateDateOverride(event.id, dateString, {
-      startTime: startTimeToSave,
-      endTime: endTimeToSave,
-    })
-
-    setIsEditingTime(false)
-  }
-
-  /**
-   * Function to cancel time editing
-   */
-  const cancelTimeEditing = () => {
-    setIsEditingTime(false)
-  }
-
-  /**
-   * Function to remove date override
-   */
-  const removeDateOverride = () => {
-    updateDateOverride(event.id, dateString, null)
-    setIsEditingTime(false)
-  }
-
-
-  // Generate hour and minute options for the dropdowns
-  const hourOptions = Array.from({ length: 24 }, (_, i) => {
-    const hour = i.toString().padStart(2, "0")
-    return { value: hour, label: hour }
-  })
-
-  const minuteOptions = Array.from({ length: 12 }, (_, i) => {
-    const minute = (i * 5).toString().padStart(2, "0")
-    return { value: minute, label: minute }
-  })
 
   return (
     <>
       {/* Event Card */}
-      <Card className={`relative ${hasDateOverride ? "border-primary" : ""}`}>
+      <Card className="relative">
         <CardContent className="p-3">
           <div className="flex items-start">
             <div className="flex-1">
@@ -322,149 +171,20 @@ export function EventCard({ event, day, date, showLocalTime = false, overrideInf
                         className={`text-muted-foreground ${isIncludedInBriefing() ? "opacity-100" : "opacity-20"}`}
                       />
                     </span>
-                    {hasDateOverride && (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Clock size={14} className="text-primary" />
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>This event has a date-specific override</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    )}
                   </div>
                   {!isAllDay && startTime && (
                     <div className="text-sm text-muted-foreground relative">
-                      {isEditingTime ? (
-                        <div
-                          ref={timeEditorRef}
-                          className="absolute z-50 bg-card border rounded-md p-3 shadow-md -ml-2 mt-1 w-[280px]"
-                        >
-                          <div className="flex justify-between items-center mb-2">
-                            <h4 className="text-sm font-medium">
-                              Edit server time for {formatInAppTimezone(date, "MMM d, yyyy")}
-                            </h4>
-                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={cancelTimeEditing}>
-                              <X size={14} />
-                            </Button>
-                          </div>
-
-                          <div className="space-y-3">
-                            <div>
-                              <label className="text-xs text-muted-foreground mb-1 block">Start Time</label>
-                              <div className="flex gap-2 items-center">
-                                <Select value={editStartHour} onValueChange={setEditStartHour}>
-                                  <SelectTrigger className="w-[70px]">
-                                    <SelectValue placeholder="Hour" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {hourOptions.map((option) => (
-                                      <SelectItem key={option.value} value={option.value}>
-                                        {option.label}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <span>:</span>
-                                <Select value={editStartMinute} onValueChange={setEditStartMinute}>
-                                  <SelectTrigger className="w-[70px]">
-                                    <SelectValue placeholder="Minute" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {minuteOptions.map((option) => (
-                                      <SelectItem key={option.value} value={option.value}>
-                                        {option.label}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 mb-2">
-                              <input
-                                type="checkbox"
-                                id={`has-end-time-${event.id}`}
-                                checked={hasEndTime}
-                                onChange={(e) => setHasEndTime(e.target.checked)}
-                                className="rounded border-gray-300"
-                              />
-                              <label htmlFor={`has-end-time-${event.id}`} className="text-xs">
-                                Include end time
-                              </label>
-                            </div>
-
-                            {hasEndTime && (
-                              <div>
-                                <label className="text-xs text-muted-foreground mb-1 block">End Time</label>
-                                <div className="flex gap-2 items-center">
-                                  <Select value={editEndHour} onValueChange={setEditEndHour}>
-                                    <SelectTrigger className="w-[70px]">
-                                      <SelectValue placeholder="Hour" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {hourOptions.map((option) => (
-                                        <SelectItem key={option.value} value={option.value}>
-                                          {option.label}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                  <span>:</span>
-                                  <Select value={editEndMinute} onValueChange={setEditEndMinute}>
-                                    <SelectTrigger className="w-[70px]">
-                                      <SelectValue placeholder="Minute" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {minuteOptions.map((option) => (
-                                        <SelectItem key={option.value} value={option.value}>
-                                          {option.label}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-                              </div>
-                            )}
-
-                            <div className="flex justify-between mt-3">
-                              {hasDateOverride && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={removeDateOverride}
-                                  className="text-xs h-8"
-                                >
-                                  Remove Override
-                                </Button>
-                              )}
-                              <div className={hasDateOverride ? "" : "ml-auto"}>
-                                <Button variant="default" size="sm" onClick={saveTimeChanges} className="text-xs h-8">
-                                  Save
-                                </Button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <span
-                            className="cursor-pointer hover:underline inline-flex items-center gap-1 group"
-                            onClick={handleTimeClick}
-                          >
-                            Server time {startTime}{endTime ? `–${endTime}` : ""}
-                            <Clock size={12} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <button type="button" onClick={editThisOccurrence} className="hover:underline">
+                          Server time {startTime}{endTime ? `?${endTime}` : ""}
+                        </button>
+                        {showLocalTime && (
+                          <span>
+                            Local time {formatEventTimeLocally(date, startTime)}
+                            {endTime ? ` ? ${formatEventTimeLocally(date, endTime)}` : ""}
                           </span>
-                          {showLocalTime && (
-                            <span>
-                              Local time {formatEventTimeLocally(date, startTime)}
-                              {endTime ? ` – ${formatEventTimeLocally(date, endTime)}` : ""}
-                            </span>
-                          )}
-                        </span>
-                      )}
+                        )}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -472,10 +192,22 @@ export function EventCard({ event, day, date, showLocalTime = false, overrideInf
                 {/* Action Buttons */}
                 <div className="flex gap-1 relative z-20">
                   <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={editThisOccurrence}
+                    aria-label="Edit this occurrence"
+                    title="Edit this occurrence"
+                    className="event-card_button relative z-20"
+                  >
+                    <CalendarClock size={16} />
+                  </Button>
+                  <Button
                     variant="ghost"
                     size="icon"
                     onClick={handleEditClick}
-                    aria-label="Edit event"
+                    aria-label="Edit event series"
+                    title="Edit event series"
                     type="button"
                     className="event-card_button relative z-20"
                   >
@@ -520,7 +252,8 @@ export function EventCard({ event, day, date, showLocalTime = false, overrideInf
 
       {/* Edit Dialog */}
       <EventDialog
-        event={event}
+        event={schedule}
+        initialExceptionDate={editOccurrence ? event.occurrenceSourceDate : undefined}
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
         initialDate={date}
@@ -532,7 +265,7 @@ export function EventCard({ event, day, date, showLocalTime = false, overrideInf
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Event</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete &quot;{event.title}&quot;? This action cannot be undone.
+              Are you sure you want to delete the series &quot;{schedule.title}&quot;? This action cannot be undone.
               <br />
               <br />
               <span className="text-sm italic">

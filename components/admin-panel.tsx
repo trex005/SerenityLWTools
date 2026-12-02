@@ -208,15 +208,6 @@ export function AdminPanel() {
         eventCopy.endTime = ""
       }
 
-      // Handle variations
-      if (eventCopy.variations) {
-        Object.keys(eventCopy.variations).forEach((day) => {
-          if (eventCopy.variations[day] && !eventCopy.variations[day].endTime) {
-            eventCopy.variations[day].endTime = ""
-          }
-        })
-      }
-
       if (options?.stripArchivedFlag) {
         delete eventCopy.archived
       }

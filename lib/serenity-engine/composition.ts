@@ -1,4 +1,5 @@
-import { dateKeyToDay, eventOccursOnDate, weekdayForDateKey } from "./core"
+import { normalizeLegacyEvent } from "./legacy-event-exceptions"
+import { dateKeyToDay, type TagConfig } from "./core"
 import { legacyShinysPhase } from "../shinys-migration"
 import { materializeShinysEvent, resolveShinysSettings, shinysPhaseServers } from "./shinys"
 import { materializeRotatingEvent, resolveEventRotations } from "./event-rotations"
@@ -8,6 +9,7 @@ import {
   type JsonObject,
   type NormalizedEventOperations,
 } from "./event-operations"
+import { resolveExceptions } from "./exceptions"
 import { engineError } from "./errors"
 
 export type OverrideSnapshot = {
@@ -96,7 +98,7 @@ export const composeConfiguration = (layers: ConfigurationLayer[]) => {
     const tipDeletes = new Set([...(layer.tipTombstones ?? []), ...(layer.tipOverrides?.deletedIds ?? [])])
     tips = mergeItemLayer(tips, layerTips, tipDeletes)
   }
-  return { tagConfig: config, events: Object.values(events), tips: Object.values(tips) }
+  return { tagConfig: config, events: Object.values(events).map(normalizeLegacyEvent), tips: Object.values(tips) }
 }
 
 export type DateComposition = {
@@ -231,25 +233,85 @@ export const composeEventsForDate = ({
   }
   return {
     tagConfig,
-    events: Object.values(effectiveEvents),
+    events: Object.values(effectiveEvents).map(normalizeLegacyEvent),
     activeSourceTags,
     sourceTagById,
     localOwnedIds: Object.entries(sourceTagById).filter(([, tag]) => tag === effectiveLocalTag).map(([id]) => id),
   }
 }
 
+/** Pair display occurrences with the original schedule for Command editing. */
+export function occurrencesForDate(
+  schedules: readonly any[],
+  date: string,
+  tagConfig: TagConfig,
+  sourceComposition?: (sourceDate: string) => DateComposition,
+  adminModeView = false,
+) {
+  const sourceDates = new Map<string, { events: Map<unknown, JsonObject>; tagConfig: TagConfig }>()
+  return schedules.flatMap(raw => {
+    const schedule = normalizeLegacyEvent(raw)
+    if (!schedule || schedule.archived) return []
+    const getSource = sourceComposition && ((sourceDate: string) => {
+      let source = sourceDates.get(sourceDate)
+      if (!source) {
+        const composed = sourceComposition(sourceDate)
+        source = { tagConfig: composed.tagConfig, events: new Map(composed.events.map(event => [event.id, normalizeLegacyEvent(event)])) }
+        sourceDates.set(sourceDate, source)
+      }
+      const event = source.events.get(schedule.id)
+      return event && !event.archived ? { event, tagConfig: source.tagConfig } : undefined
+    })
+    return resolveExceptions(schedule, date, tagConfig, getSource, adminModeView)
+      .map(event => ({ event, schedule }))
+  })
+}
+
+export function composeOccurrencesForDate(input: Parameters<typeof composeEventsForDate>[0], adminModeView = false) {
+  const composed = composeEventsForDate(input)
+  const cache = new Map<string, DateComposition>([[input.date, composed]])
+  const sourceFor = (date: string) => {
+    let source = cache.get(date)
+    if (!source) {
+      source = composeEventsForDate({ ...input, date })
+      cache.set(date, source)
+    }
+    return source
+  }
+  const result = occurrencesForDate(composed.events, input.date, composed.tagConfig, sourceFor, adminModeView)
+  // A moved occurrence can outlive its owning date-scoped tag. Discover source
+  // dates from authored operations, then validate each against its actual stack.
+  const dates = new Set<string>()
+  const collect = (value: unknown): void => {
+    if (!value || typeof value !== "object") return
+    const item = value as Record<string, unknown>
+    if (item.when === "date" && typeof item.date === "string") {
+      try { dateKeyToDay(item.date); dates.add(item.date) } catch { /* Ignore malformed imported rules. */ }
+    }
+    for (const child of Object.values(value)) collect(child)
+  }
+  for (const layer of input.layers) collect(layer.eventOperations)
+  const seen = new Set(result.map(({ event }) => JSON.stringify([event.id, event.occurrenceSourceDate])))
+  for (const date of dates) {
+    const source = sourceFor(date)
+    for (const occurrence of occurrencesForDate(source.events, input.date, source.tagConfig, sourceFor, adminModeView)) {
+      if (occurrence.event.occurrenceSourceDate !== date) continue
+      const key = JSON.stringify([occurrence.event.id, date])
+      if (!seen.has(key)) {
+        seen.add(key)
+        result.push(occurrence)
+      }
+    }
+  }
+  return result
+}
+
 export function shinysForDate(input: Parameters<typeof composeEventsForDate>[0]): { servers: number[] } {
-  const { tagConfig, events } = composeEventsForDate(input)
   const settings = resolveShinysSettings(input.layers)
-  const weekday = weekdayForDateKey(input.date)
   const servers = new Set<number>()
-  for (const event of events) {
+  for (const { event } of composeOccurrencesForDate(input)) {
     const phase = managedPhase(event)
-    if (phase === undefined || event.archived || !eventOccursOnDate(event, input.date, tagConfig)) continue
-    const dateOverride = (event.dateOverrides as Record<string, JsonObject> | undefined)?.[input.date]
-    const variation = (event.variations as Record<string, JsonObject> | undefined)?.[weekday]
-    if (dateOverride?.hidden === true || variation?.hidden === true) continue
-    for (const id of shinysPhaseServers(settings, phase)) servers.add(id)
+    if (phase !== undefined) for (const id of shinysPhaseServers(settings, phase)) servers.add(id)
   }
   return { servers: [...servers].sort((a, b) => a - b) }
 }

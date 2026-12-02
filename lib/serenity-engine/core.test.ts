@@ -26,11 +26,10 @@ test("weekly on/off cycles do not split at calendar week boundaries", () => {
   assert.equal(occursInCycle("2026-01-15", "2026-01-01", 7, 1, 1), true)
 })
 
-test("events apply weekday filters, inclusive end bounds, and explicit includes", () => {
+test("events apply weekday filters and inclusive end bounds", () => {
   const event = { recurrence: { type: "weeks" as const, startTag: "s4", startOffset: 0, endOffset: 9, onPeriods: 1, offPeriods: 0, daysOfWeek: ["saturday"] } }
   const config = { tags: { s4: { startDate: "2026-01-01" } } }
   assert.equal(eventOccursOnDate(event, "2026-01-03", config), true)
   assert.equal(eventOccursOnDate(event, "2026-01-10", config), true)
   assert.equal(eventOccursOnDate(event, "2026-01-17", config), false)
-  assert.equal(eventOccursOnDate({ ...event, dateIncludeOverrides: { "2026-01-17": true } }, "2026-01-17", config), true)
 })

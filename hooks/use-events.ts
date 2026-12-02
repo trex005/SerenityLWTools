@@ -33,8 +33,7 @@ export interface Event {
   isAllDay?: boolean
   order_value?: number
   order?: Record<string, number>
-  dateOverrides?: Record<string, Partial<Event> & { hidden?: boolean }>
-  dateIncludeOverrides?: Record<string, boolean>
+  exceptions?: import("@/lib/serenity-engine/exceptions").EventException[]
   description?: string
   color?: string
   remindTomorrow?: boolean
@@ -42,7 +41,7 @@ export interface Event {
   includeInBriefing?: boolean
   includeOnWebsite?: boolean
   recurrence?: {
-    type: "days" | "weeks" | "none"
+    type: "days" | "weeks" | "none" | "month_end"
     startTag: string
     startOffset: number
     endOffset?: number
@@ -50,13 +49,7 @@ export interface Event {
     offPeriods: number
     daysOfWeek: string[]
   }
-  variations?: Record<string, {
-    startTime?: string
-    endTime?: string
-    description?: string
-    isAllDay?: boolean
-    hidden?: boolean
-  }>
+
 }
 
 interface EventsState {
@@ -89,8 +82,6 @@ interface EventsState {
   resetToDefaults: () => void
   resetEventOverrides: (eventId: string, contextDate?: string) => Promise<boolean>
   discardStoredInheritedOperation: (eventId: string) => void
-  updateDateOverride: (eventId: string, date: string, override: Partial<Event> | null) => void
-  updateDateIncludeOverride: (eventId: string, date: string, include: boolean | null) => void
 }
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
@@ -256,22 +247,6 @@ export const useEvents = create<EventsState>()(
       updateEventOrderValue: (id, orderValue, contextDate) => {
         const event = get().events.find((candidate) => candidate.id === id)
         if (event) get().updateEvent({ ...event, order_value: orderValue }, contextDate)
-      },
-      updateDateOverride: (id, date, override) => {
-        const event = get().events.find((candidate) => candidate.id === id)
-        if (!event) return
-        const dateOverrides = { ...(event.dateOverrides || {}) }
-        if (override === null) delete dateOverrides[date]
-        else dateOverrides[date] = { ...(dateOverrides[date] || {}), ...override }
-        get().updateEvent({ ...event, dateOverrides }, date)
-      },
-      updateDateIncludeOverride: (id, date, include) => {
-        const event = get().events.find((candidate) => candidate.id === id)
-        if (!event) return
-        const dateIncludeOverrides = { ...(event.dateIncludeOverrides || {}) }
-        if (include === null) delete dateIncludeOverrides[date]
-        else dateIncludeOverrides[date] = include
-        get().updateEvent({ ...event, dateIncludeOverrides }, date)
       },
       resetEventOverrides: async (id, contextDate = getAppTodayKey()) => {
         const before = get().eventOperations

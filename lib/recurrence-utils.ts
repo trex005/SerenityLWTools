@@ -67,10 +67,10 @@ export function shouldShowOnDate(
 export function shouldShowRecurringEvent(
   event: any,
   date: Date,
-  adminModeView = false,
+  _adminModeView = false,
   tagConfig: TagConfig = {},
 ): boolean {
-  return eventOccursOnDate(event, formatInAppTimezone(date, "yyyy-MM-dd"), tagConfig, adminModeView)
+  return eventOccursOnDate(event, formatInAppTimezone(date, "yyyy-MM-dd"), tagConfig)
 }
 
 /**

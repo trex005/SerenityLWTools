@@ -1,5 +1,5 @@
-import { addDateKeyDays, eventOccursOnDate, validateReportDateRange, weekdayForDateKey, type TagConfig } from "../core"
-import { composeEventsForDate, type ConfigurationLayer } from "../composition"
+import { addDateKeyDays, validateReportDateRange, type TagConfig } from "../core"
+import { composeOccurrencesForDate, occurrencesForDate, type ConfigurationLayer } from "../composition"
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
@@ -28,34 +28,18 @@ const hashString = (value: string): string => {
   return String(hash)
 }
 
-const effectiveValue = (event: any, property: string, weekday: string, dateKey: string): any => {
-  const dateValue = event.dateOverrides?.[dateKey]?.[property]
-  if (dateValue !== undefined) return dateValue
-  const variationValue = event.variations?.[weekday]?.[property]
-  return variationValue !== undefined ? variationValue : event[property]
-}
-
-const includedOnDate = (event: any, dateKey: string, tagConfig: TagConfig): boolean => {
-  if (!event || event.archived || event.includeInBriefing === false) return false
-  if (!eventOccursOnDate(event, dateKey, tagConfig)) return false
-  const weekday = weekdayForDateKey(dateKey)
-  if (event.dateOverrides?.[dateKey]?.hidden === true) return false
-  if (event.variations?.[weekday]?.hidden === true) return false
-  return event.dateIncludeOverrides?.[dateKey] !== false
-}
-
 const orderValue = (event: any): number => Number.isFinite(event?.order_value) ? event.order_value : 0
 const eventTitle = (event: any): string => typeof event?.title === "string" && event.title.trim()
   ? event.title
   : event?.id ? `[Untitled event: ${event.id}]` : "[Untitled event]"
 
-const compareForDate = (a: any, b: any, weekday: string, dateKey: string): number => {
-  const aAllDay = Boolean(effectiveValue(a, "isAllDay", weekday, dateKey))
-  const bAllDay = Boolean(effectiveValue(b, "isAllDay", weekday, dateKey))
+const compareForDate = (a: any, b: any): number => {
+  const aAllDay = Boolean(a.isAllDay)
+  const bAllDay = Boolean(b.isAllDay)
   if (aAllDay !== bAllDay) return aAllDay ? 1 : -1
   if (!aAllDay) {
-    const time = String(effectiveValue(a, "startTime", weekday, dateKey) || "00:00")
-      .localeCompare(String(effectiveValue(b, "startTime", weekday, dateKey) || "00:00"))
+    const time = String(a.startTime || "00:00")
+      .localeCompare(String(b.startTime || "00:00"))
     if (time) return time
   } else {
     const order = orderValue(a) - orderValue(b)
@@ -73,7 +57,7 @@ const generateAgendaWithResolver = ({
   endDate,
   referenceDate,
 }: {
-  resolve: (dateKey: string) => { events: any[]; tagConfig: TagConfig }
+  resolve: (dateKey: string) => any[]
   startDate: string
   endDate: string
   referenceDate?: string
@@ -85,10 +69,8 @@ const generateAgendaWithResolver = ({
   let eventCount = 0
 
   for (let dateKey = startDate; dateKey <= endDate; dateKey = addDateKeyDays(dateKey, 1)) {
-    const { events, tagConfig } = resolve(dateKey)
-    const weekday = weekdayForDateKey(dateKey)
-    const dateEvents = events.filter((event) => includedOnDate(event, dateKey, tagConfig))
-      .sort((a, b) => compareForDate(a, b, weekday, dateKey))
+    const dateEvents = resolve(dateKey).filter(event => event.includeInBriefing !== false)
+      .sort(compareForDate)
     if (!dateEvents.length) continue
 
     let header = dayHeader(dateKey)
@@ -97,10 +79,10 @@ const generateAgendaWithResolver = ({
     content += `${header}\n`
 
     for (const event of dateEvents) {
-      const isAllDay = Boolean(effectiveValue(event, "isAllDay", weekday, dateKey))
-      const startTime = effectiveValue(event, "startTime", weekday, dateKey)
-      const endTime = effectiveValue(event, "endTime", weekday, dateKey)
-      const description = effectiveValue(event, "description", weekday, dateKey)
+      const isAllDay = Boolean(event.isAllDay)
+      const startTime = event.startTime
+      const endTime = event.endTime
+      const description = event.description
       let time = ""
       if (!isAllDay && startTime) time = `${startTime}${endTime ? ` - ${endTime}` : ""}: `
       content += `- ${time}${event.title}`
@@ -132,7 +114,7 @@ export const generateAgenda = ({
   endDate: string
   referenceDate?: string
 }): { content: string; eventCount: number } => generateAgendaWithResolver({
-  resolve: () => ({ events, tagConfig }),
+  resolve: date => occurrencesForDate(events, date, tagConfig).map(({ event }) => event),
   startDate,
   endDate,
   referenceDate,
@@ -151,7 +133,7 @@ export const generateAgendaFromLayers = ({
   endDate: string
   referenceDate?: string
 }): { content: string; eventCount: number } => generateAgendaWithResolver({
-  resolve: (date) => composeEventsForDate({ layers, localTag, date }),
+  resolve: (date) => composeOccurrencesForDate({ layers, localTag, date }).map(({ event }) => event),
   startDate,
   endDate,
   referenceDate,

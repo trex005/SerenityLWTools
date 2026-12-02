@@ -2,7 +2,7 @@
  * Event Dialog Component
  *
  * This component provides a form for creating and editing events.
- * It handles all the event properties, including day-specific variations.
+ * It handles all the event properties, including occurrence exceptions.
  */
 "use client"
 
@@ -22,7 +22,8 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Switch } from "@/components/ui/switch"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { EventExceptions } from "@/components/event-exceptions"
+import type { EventException } from "@/lib/serenity-engine/exceptions"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { useEvents } from "@/hooks/use-events"
@@ -38,6 +39,8 @@ import { useToast } from "@/hooks/use-toast"
 import { useTagData } from "@/hooks/use-tag-data"
 import { listAdminEnabledTags } from "@/lib/scoped-storage"
 import { loadEventForTag, saveEventForTag } from "@/lib/tag-overrides"
+import { loadDateScopedConfiguration } from "@/lib/date-scoped-config"
+import type { ConfigurationLayer } from "@/lib/serenity-engine/composition"
 import { clearConfigCache } from "@/lib/config-fetcher"
 
 // Add this at the top of the file, right after the imports
@@ -48,13 +51,14 @@ interface EventDialogProps {
   open: boolean // Whether the dialog is open
   onOpenChange: (open: boolean) => void // Function to handle dialog open/close
   initialDate?: Date // Initial date for new events
+  initialExceptionDate?: string
 }
 
 /**
  * EventDialog component
- * Provides a form for creating and editing events with support for day-specific variations
+ * Provides a form for creating and editing events with support for occurrence exceptions
  */
-export function EventDialog({ event, open, onOpenChange, initialDate }: EventDialogProps) {
+export function EventDialog({ event, open, onOpenChange, initialDate, initialExceptionDate }: EventDialogProps) {
   // Access event store functions
   const { addEvent, updateEvent, resetEventOverrides, activeTag } = useEvents()
   const effectiveEventLayers = useEffectiveEventLayers()
@@ -66,11 +70,6 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
   const managedShinys = Number.isInteger(event?.shinysPhase)
   const managedRotation = !!event?.automation
 
-  // Days of the week
-  const days = useMemo(
-    () => ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
-    [],
-  )
   const eventContext = useMemo(() => {
     if (!event?.id || !effectiveEventLayers.layers.length) return null
     const dateKey = initialDate ? formatInAppTimezone(initialDate, "yyyy-MM-dd") : getAppTodayKey()
@@ -126,39 +125,21 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
               sourceEvent.recurrence.daysOfWeek && sourceEvent.recurrence.daysOfWeek.length > 0
                 ? [...sourceEvent.recurrence.daysOfWeek]
                 : ["monday"],
-            ...(!Number.isInteger(sourceEvent.shinysPhase) && !sourceEvent.automation && {
-              startDate: sourceEvent.recurrence.startDate ?? formatInAppTimezone(new Date(2025, 0, 5), "yyyy-MM-dd"),
-            }),
+
           }
         : {
             type: "days",
             daysOfWeek: ["monday"],
             onPeriods: 1,
             offPeriods: 0,
-            startDate: formatInAppTimezone(new Date(2025, 0, 5), "yyyy-MM-dd"),
+            startTag: activeTag,
+            startOffset: 0,
           }
-      const recurrenceDays = recurrence.daysOfWeek
 
       const hasEndTimeValue = !!(sourceEvent.endTime && sourceEvent.endTime.trim() !== "")
       setIncludeEndTime(hasEndTimeValue)
 
-      const endTimeVariations: Record<string, boolean> = {}
-      days.forEach((day) => {
-        if (sourceEvent.variations && sourceEvent.variations[day]) {
-          endTimeVariations[day] =
-            !!(sourceEvent.variations[day].endTime && sourceEvent.variations[day].endTime.trim() !== "")
-        } else {
-          endTimeVariations[day] = hasEndTimeValue
-        }
-      })
-      setIncludeEndTimeVariation(endTimeVariations)
-
-      const variationFlags: Record<string, boolean> = {}
-      days.forEach((day) => {
-        variationFlags[day] = !!(sourceEvent.variations && sourceEvent.variations[day])
-      })
-          setHasVariation(variationFlags)
-
+      setFormRevision(revision => revision + 1)
       setFormData({
         ...sourceEvent,
         includeInBriefing: sourceEvent.includeInBriefing ?? true,
@@ -166,10 +147,10 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
         endTime: hasEndTimeValue ? sourceEvent.endTime : "",
         archived: sourceEvent.archived ?? false,
         recurrence,
-        days: [...recurrenceDays],
+        exceptions: sourceEvent.exceptions ?? [],
       })
     },
-    [days],
+    [activeTag],
   )
 
   const initializeFormForNewEvent = useCallback(() => {
@@ -188,8 +169,7 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
       isAllDay: true,
       startTime: "09:00",
       endTime: "",
-      days: [...recurrenceDays],
-      variations: {},
+      exceptions: [],
       archived: false,
       recurrence: {
         type: "weeks",
@@ -201,8 +181,6 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
       },
     })
     setIncludeEndTime(false)
-    setIncludeEndTimeVariation({})
-    setHasVariation({})
   }, [activeTag, initialDate, tagConfig])
 
   // State for form data
@@ -217,20 +195,19 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
     isAllDay: true,
     startTime: "09:00",
     endTime: "",
-    days: [] as string[],
-    variations: {} as Record<string, any>,
+    exceptions: [] as EventException[],
     archived: false, // Add the archived property
     recurrence: null as RecurrenceData | null,
   })
 
   // State for UI elements
-  const [activeTab, setActiveTab] = useState("settings")
-  const [hasVariation, setHasVariation] = useState<Record<string, boolean>>({})
+  const [editingException, setEditingException] = useState(false)
+  const [formRevision, setFormRevision] = useState(0)
   const [includeEndTime, setIncludeEndTime] = useState(false)
-  const [includeEndTimeVariation, setIncludeEndTimeVariation] = useState<Record<string, boolean>>({})
   const [isResetting, setIsResetting] = useState(false)
   const [availableAdminTags, setAvailableAdminTags] = useState<string[]>([])
   const [selectedTag, setSelectedTag] = useState(activeTag)
+  const [targetLayers, setTargetLayers] = useState<{ tag: string; layers: ConfigurationLayer[] } | null>(null)
   const [isMissingInSelectedTag, setIsMissingInSelectedTag] = useState(false)
   const tagLoadRef = useRef<string>(activeTag)
 
@@ -307,6 +284,22 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
     }
   }, [selectedTag, open, isEditing, event, activeTag, initializeFormFromEvent])
 
+  useEffect(() => {
+    if (!open || selectedTag === activeTag) return
+    let cancelled = false
+    loadDateScopedConfiguration(selectedTag, { includeStoredOperations: true, includeShinysDrafts: true })
+      .then(loaded => { if (!cancelled) setTargetLayers({ tag: selectedTag, layers: loaded.layers }) })
+      .catch(error => console.error("Failed to load exception preview configuration", error))
+    return () => { cancelled = true }
+  }, [open, selectedTag, activeTag])
+
+  const previewLayers = selectedTag === activeTag ? effectiveEventLayers.layers
+    : targetLayers?.tag === selectedTag ? targetLayers.layers : []
+  const previewDate = initialDate ? formatInAppTimezone(initialDate, "yyyy-MM-dd") : getAppTodayKey()
+  const previewConfig = previewLayers.length
+    ? composeEventsForDate({ layers: previewLayers, localTag: selectedTag, date: previewDate }).tagConfig
+    : tagConfig ?? {}
+
   /**
    * Handle input change for text inputs
    */
@@ -315,115 +308,13 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
     setFormData((prev) => ({ ...prev, [name]: value }))
   }
 
-  /**
-   * Handle toggling days that this event occurs on
-   */
-  const handleDayToggle = (day: string) => {
-    setFormData((prev) => {
-      const newDays = prev.days.includes(day) ? prev.days.filter((d) => d !== day) : [...prev.days, day]
-      return {
-        ...prev,
-        days: newDays,
-      }
-    })
+  const handleAllDayToggle = (checked: boolean) => {
+    setFormData(prev => ({ ...prev, isAllDay: checked }))
   }
 
-  /**
-   * Handle toggling whether an event is all-day
-   */
-  const handleAllDayToggle = (checked: boolean, day?: string) => {
-    if (day && hasVariation[day]) {
-      // Update variation for specific day
-      setFormData((prev) => ({
-        ...prev,
-        variations: {
-          ...prev.variations,
-          [day]: {
-            ...prev.variations[day],
-            isAllDay: checked,
-          },
-        },
-      }))
-    } else {
-      // Update main event
-      setFormData((prev) => ({ ...prev, isAllDay: checked }))
-    }
-  }
-
-  /**
-   * Handle toggling day-specific variations
-   */
-  const handleVariationToggle = (day: string, checked: boolean) => {
-    setHasVariation((prev) => ({ ...prev, [day]: checked }))
-
-    if (!checked && formData.variations[day]) {
-      // Remove variation if toggled off
-      const newVariations = { ...formData.variations }
-      delete newVariations[day]
-      setFormData((prev) => ({ ...prev, variations: newVariations }))
-    } else if (checked && !formData.variations[day]) {
-      // Initialize variation if toggled on
-      setFormData((prev) => ({
-        ...prev,
-        variations: {
-          ...prev.variations,
-          [day]: {
-            description: prev.description,
-            isAllDay: prev.isAllDay,
-            startTime: prev.startTime,
-            endTime: includeEndTime ? prev.endTime : "",
-          },
-        },
-      }))
-    }
-  }
-
-  /**
-   * Handle changing variation properties
-   */
-  const handleVariationChange = (day: string, field: string, value: any) => {
-    setFormData((prev) => ({
-      ...prev,
-      variations: {
-        ...prev.variations,
-        [day]: {
-          ...prev.variations[day],
-          [field]: value,
-        },
-      },
-    }))
-  }
-
-  /**
-   * Handle toggling whether to include an end time
-   */
-  const handleIncludeEndTimeToggle = (checked: boolean, day?: string) => {
-    if (day && hasVariation[day]) {
-      // Update for specific day variation
-      setIncludeEndTimeVariation((prev) => ({
-        ...prev,
-        [day]: checked,
-      }))
-
-      // Clear or set the end time in the variation
-      setFormData((prev) => ({
-        ...prev,
-        variations: {
-          ...prev.variations,
-          [day]: {
-            ...prev.variations[day],
-            endTime: checked ? prev.variations[day]?.endTime || "10:00" : "",
-          },
-        },
-      }))
-    } else {
-      // Update for common settings
-      setIncludeEndTime(checked)
-      setFormData((prev) => ({
-        ...prev,
-        endTime: checked ? prev.endTime || "10:00" : "",
-      }))
-    }
+  const handleIncludeEndTimeToggle = (checked: boolean) => {
+    setIncludeEndTime(checked)
+    setFormData(prev => ({ ...prev, endTime: checked ? prev.endTime || "10:00" : "" }))
   }
 
   /**
@@ -431,13 +322,6 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
    */
   const handleTimeChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
-  }
-
-  /**
-   * Handle changing variation time properties
-   */
-  const handleVariationTimeChange = (day: string, field: string, value: string) => {
-    handleVariationChange(day, field, value)
   }
 
   // Handle recurrence change - now the primary way to select days
@@ -453,10 +337,8 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
           startOffset: 0,
         }
     setFormData((prev) => {
-      const allowedDays = new Set<string>(newRecurrence.daysOfWeek)
       return {
         ...prev,
-        days: [...allowedDays],
         recurrence: newRecurrence,
       }
     })
@@ -467,6 +349,7 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
   // In the handleSubmit function, ensure days is in sync with recurrence.daysOfWeek
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (editingException) return
 
     // Ensure recurrence exists and has daysOfWeek
     const recurrence = normalizeRecurrenceDates(formData.recurrence) || {
@@ -482,10 +365,9 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
       recurrence.daysOfWeek = formData.recurrence?.daysOfWeek || ["monday"]
     }
 
-    // Ensure days is in sync with recurrence.daysOfWeek
+    // Persist only the event template and authored exception rules.
     const syncedFormData = {
       ...formData,
-      days: [...recurrence.daysOfWeek],
       recurrence,
     }
 
@@ -550,23 +432,6 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
   const splitTime = (timeString: string) => {
     const [hour = "09", minute = "00"] = (timeString || "09:00").split(":")
     return { hour, minute }
-  }
-
-  /**
-   * Helper function to get the effective end time for a day variation
-   */
-  const getEffectiveEndTime = (day: string) => {
-    if (formData.variations && formData.variations[day]) {
-      return formData.variations[day].endTime || ""
-    }
-    return formData.endTime || ""
-  }
-
-  /**
-   * Helper function to check if a day variation has an end time
-   */
-  const hasEndTimeVariation = (day: string) => {
-    return includeEndTimeVariation[day] || false
   }
 
   const handleResetOverrides = async () => {
@@ -681,24 +546,7 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
               {managedShinys && <p className="text-xs text-muted-foreground">Edit the server list in the Command SHINYs editor.</p>}
             </div>
 
-            {/* Tabs for Common Settings, Recurrence, and Day-specific Settings */}
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="w-full justify-start mb-2 overflow-x-auto">
-                <TabsTrigger value="settings" className="capitalize">
-                  Settings
-                </TabsTrigger>
-                {formData.recurrence?.daysOfWeek
-                  .slice()
-                  .sort((a, b) => days.indexOf(a) - days.indexOf(b))
-                  .map((day) => (
-                    <TabsTrigger key={day} value={day} className="capitalize">
-                      {day}
-                    </TabsTrigger>
-                  ))}
-              </TabsList>
-
-              {/* Settings Tab (merged Common and Frequency) */}
-              <TabsContent value="settings" className="space-y-6">
+            <div className="space-y-6">
                 {/* Event Timing Section */}
                 <div className="space-y-4">
                   <h3 className="text-lg font-medium">Timing</h3>
@@ -949,182 +797,17 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
                     </div>
                   </div>
                 </div>
-              </TabsContent>
-
-              {/* Day-specific Settings Tabs */}
-              {formData.recurrence?.daysOfWeek.map((day) => (
-                <TabsContent key={day} value={day} className="space-y-4">
-                  <div className="grid gap-2">
-                    <div className="flex items-center space-x-2">
-                      <Switch
-                        id={`variation-${day}`}
-                        checked={!!hasVariation[day]}
-                        onCheckedChange={(checked) => handleVariationToggle(day, checked)}
-                      />
-                      <Label htmlFor={`variation-${day}`} className="flex items-center gap-2">
-                        Use day-specific settings
-                        {renderOverridePill("variations")}
-                      </Label>
-                    </div>
-                  </div>
-
-                  {/* Day-specific Settings (if enabled) */}
-                  {hasVariation[day] && (
-                    <>
-                      <div className="grid gap-2">
-                        <div className="flex items-center space-x-2">
-                          <Switch
-                            id={`isAllDay-${day}`}
-                            checked={formData.variations[day]?.isAllDay ?? formData.isAllDay}
-                            onCheckedChange={(checked) => handleAllDayToggle(checked, day)}
-                          />
-                          <Label htmlFor={`isAllDay-${day}`}>All-day event</Label>
-                        </div>
-                      </div>
-
-                      {/* Day-specific Time Settings (if not all-day) */}
-                      {!(formData.variations[day]?.isAllDay ?? formData.isAllDay) && (
-                        <div className="grid grid-cols-1 gap-4">
-                          <div className="flex items-center gap-4">
-                            <div className="w-1/3">
-                              <Label htmlFor={`startTime-${day}`} className="mb-2 flex items-center gap-2">
-                                Start Time
-                                {renderOverridePill("variations")}
-                              </Label>
-                              <div className="flex gap-2">
-                                <Select
-                                  value={splitTime(formData.variations[day]?.startTime || formData.startTime).hour}
-                                  onValueChange={(value) => {
-                                    const currentTime = formData.variations[day]?.startTime || formData.startTime
-                                    const newTime = `${value}:${splitTime(currentTime).minute}`
-                                    handleVariationTimeChange(day, "startTime", newTime)
-                                  }}
-                                >
-                                  <SelectTrigger className="w-full">
-                                    <SelectValue placeholder="Hour" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {hourOptions.map((option) => (
-                                      <SelectItem key={option.value} value={option.value}>
-                                        {option.label}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <span className="flex items-center">:</span>
-                                <Select
-                                  value={splitTime(formData.variations[day]?.startTime || formData.startTime).minute}
-                                  onValueChange={(value) => {
-                                    const currentTime = formData.variations[day]?.startTime || formData.startTime
-                                    const newTime = `${splitTime(currentTime).hour}:${value}`
-                                    handleVariationTimeChange(day, "startTime", newTime)
-                                  }}
-                                >
-                                  <SelectTrigger className="w-full">
-                                    <SelectValue placeholder="Minute" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {minuteOptions.map((option) => (
-                                      <SelectItem key={option.value} value={option.value}>
-                                        {option.label}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                            </div>
-
-                            <div className="w-2/3">
-                              <div className="flex items-center space-x-2 mb-2">
-                                <Checkbox
-                                  id={`includeEndTime-${day}`}
-                                  checked={hasEndTimeVariation(day)}
-                                  onCheckedChange={(checked) => handleIncludeEndTimeToggle(!!checked, day)}
-                                />
-                                <Label htmlFor={`includeEndTime-${day}`} className="flex items-center gap-2">
-                                  Include end time
-                                  {renderOverridePill("variations")}
-                                </Label>
-                              </div>
-
-                              {hasEndTimeVariation(day) && (
-                                <div className="flex gap-2">
-                                  <Select
-                                    value={splitTime(getEffectiveEndTime(day)).hour}
-                                    onValueChange={(value) => {
-                                      const currentTime = getEffectiveEndTime(day)
-                                      const newTime = `${value}:${splitTime(currentTime).minute}`
-                                      handleVariationTimeChange(day, "endTime", newTime)
-                                    }}
-                                  >
-                                    <SelectTrigger className="w-full">
-                                      <SelectValue placeholder="Hour" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {hourOptions.map((option) => (
-                                        <SelectItem key={option.value} value={option.value}>
-                                          {option.label}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                  <span className="flex items-center">:</span>
-                                  <Select
-                                    value={splitTime(getEffectiveEndTime(day)).minute}
-                                    onValueChange={(value) => {
-                                      const currentTime = getEffectiveEndTime(day)
-                                      const newTime = `${splitTime(currentTime).hour}:${value}`
-                                      handleVariationTimeChange(day, "endTime", newTime)
-                                    }}
-                                  >
-                                    <SelectTrigger className="w-full">
-                                      <SelectValue placeholder="Minute" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {minuteOptions.map((option) => (
-                                        <SelectItem key={option.value} value={option.value}>
-                                          {option.label}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Day-specific Description */}
-                      <div className="grid gap-2">
-                        <Label htmlFor={`description-${day}`} className="flex items-center gap-2">
-                          Description
-                          {renderOverridePill("variations")}
-                        </Label>
-                        <Textarea
-                          id={`description-${day}`}
-                          value={formData.variations[day]?.description ?? formData.description}
-                          onChange={(e) => handleVariationChange(day, "description", e.target.value)}
-                          placeholder="Enter day-specific description"
-                          className="min-h-[120px] resize-none"
-                          onInput={(e) => {
-                            const target = e.target as HTMLTextAreaElement
-                            target.style.height = "auto"
-                            target.style.height = `${target.scrollHeight}px`
-                          }}
-                          ref={(el) => {
-                            if (el) {
-                              el.style.height = "auto"
-                              el.style.height = `${el.scrollHeight}px`
-                            }
-                          }}
-                        />
-                      </div>
-                    </>
-                  )}
-                </TabsContent>
-              ))}
-            </Tabs>
+                {open && isInitialized && <EventExceptions
+                  key={formData.id + ":" + selectedTag + ":" + formRevision}
+                  event={formData}
+                  onChange={exceptions => setFormData(prev => ({ ...prev, exceptions }))}
+                  initialExceptionDate={initialExceptionDate}
+                  contextDate={initialDate ? formatInAppTimezone(initialDate, "yyyy-MM-dd") : getAppTodayKey()}
+                  config={previewConfig}
+                  layers={previewLayers}
+                  onEditingChange={setEditingException}
+                />}
+            </div>
           </div>
 
           <DialogFooter>
@@ -1152,6 +835,7 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
             </Button>
             <Button
               type="submit"
+              disabled={editingException}
               onClick={(e) => {
                 // Only prevent default, don't stop propagation
                 e.preventDefault()

@@ -258,3 +258,17 @@ file permissions use an in-place replacement with error recovery when rename is 
 When CPT data changes, review the two tables in lib/serenity-engine/hot-deals-data.json
 against other_data.json and rebuild/synchronize the trusted artifact after updating
 that snapshot. Data-only hosting changes do not replace executable engine code.
+
+### Migrating legacy event exceptions locally
+
+Run `npm run migrate:event-exceptions` to preview active `public/conf/*/events.json`
+changes, then `npm run migrate:event-exceptions -- --apply` to write them. An
+alternate local tree can be selected with `--conf-dir <path>`. The migration never
+contacts S3, excludes archive directories and preserves operation ownership,
+metadata and inherited override operations. It converts weekday variations,
+date patches and explicit inclusion/cancellation booleans into template
+`exceptions`; an existing exceptions array is authoritative. Removed legacy
+fields are no longer needed. Original files are backed up in the printed temporary
+directory, stale previews fail before writing, and rerunning produces no changes.
+Run `npm run test:migrate-event-exceptions` for the migration checks. Review the
+local JSON diff before publishing content through the Command Publish flow.

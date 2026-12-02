@@ -30,7 +30,9 @@
     "test:publish": "tsx --test lib/publish/*.test.ts",
     "download:configs": "node scripts/download-live-configs.mjs",
     "test:extract-cpt": "python -m unittest tools.test_extract_cpt_data",
-    "test:download-configs": "tsx --test scripts/download-live-configs.test.ts"
+    "test:download-configs": "tsx --test scripts/download-live-configs.test.ts",
+    "migrate:event-exceptions": "tsx scripts/migrate-event-exceptions.ts",
+    "test:migrate-event-exceptions": "tsx --test scripts/migrate-event-exceptions.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-cloudfront": "^3.712.0",

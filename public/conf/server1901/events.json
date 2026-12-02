@@ -42,7 +42,6 @@
           "friday": true,
           "saturday": true
         },
-        "variations": {},
         "order": {
           "tuesday": 1,
           "wednesday": 3,
@@ -85,7 +84,6 @@
           "friday": true,
           "saturday": true
         },
-        "variations": {},
         "order": {
           "friday": 1
         },
@@ -124,7 +122,6 @@
           "friday": true,
           "saturday": true
         },
-        "variations": {},
         "order": {
           "tuesday": 2
         },
@@ -164,7 +161,6 @@
           "friday": true,
           "saturday": true
         },
-        "variations": {},
         "order": {
           "wednesday": 1
         },
@@ -211,7 +207,6 @@
           "friday": true,
           "saturday": true
         },
-        "variations": {},
         "order": {},
         "recurrence": {
           "type": "days",
@@ -262,7 +257,6 @@
           "friday": true,
           "saturday": true
         },
-        "variations": {},
         "order": {
           "wednesday": 2
         },
@@ -315,7 +309,6 @@
           "friday": true,
           "saturday": true
         },
-        "variations": {},
         "order": {
           "thursday": 2
         },
@@ -368,7 +361,6 @@
           "friday": true,
           "saturday": true
         },
-        "variations": {},
         "order": {
           "friday": 2
         },
@@ -421,7 +413,6 @@
           "thursday": true,
           "saturday": true
         },
-        "variations": {},
         "order": {},
         "recurrence": {
           "type": "days",
@@ -472,7 +463,6 @@
           "thursday": true,
           "saturday": true
         },
-        "variations": {},
         "order": {},
         "recurrence": {
           "type": "days",
@@ -523,7 +513,6 @@
           "friday": true,
           "saturday": true
         },
-        "variations": {},
         "order": {},
         "recurrence": {
           "type": "days",
@@ -565,7 +554,6 @@
           "friday",
           "saturday"
         ],
-        "variations": {},
         "archived": false,
         "recurrence": {
           "type": "days",
@@ -609,7 +597,6 @@
           "friday",
           "saturday"
         ],
-        "variations": {},
         "archived": false,
         "recurrence": {
           "type": "days",
@@ -653,7 +640,6 @@
           "friday",
           "saturday"
         ],
-        "variations": {},
         "archived": false,
         "recurrence": {
           "type": "days",
@@ -697,7 +683,6 @@
           "friday",
           "saturday"
         ],
-        "variations": {},
         "archived": false,
         "recurrence": {
           "type": "days",

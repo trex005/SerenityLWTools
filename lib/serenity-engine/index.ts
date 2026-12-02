@@ -1,7 +1,7 @@
 import { ENGINE_VERSION } from "./core"
 import { generateDailyReminders, generateDailyRemindersFromLayers } from "./reports/reminders"
 import { generateAgenda, generateAgendaFromLayers } from "./reports/agenda"
-import { composeConfiguration, composeEventsForDate, shinysForDate } from "./composition"
+import { composeConfiguration, composeEventsForDate, composeOccurrencesForDate, shinysForDate } from "./composition"
 import { calculateShinysSnapshot } from "./shinys"
 import { normalizeEventOperations, validateNormalizedEventOperations } from "./event-operations"
 import { SerenityEngineError } from "./errors"
@@ -51,6 +51,7 @@ export {
   calculateShinysSnapshot,
   composeConfiguration,
   composeEventsForDate,
+  composeOccurrencesForDate,
   shinysForDate,
   ENGINE_VERSION,
   generateAgenda,

@@ -5,13 +5,11 @@
  */
 "use client"
 
-import { useState, useEffect, type ReactNode } from "react"
+import { type ReactNode } from "react"
 import { EventCard } from "@/components/event-card"
 import { useEvents } from "@/hooks/use-events"
-import { useDateEvents } from "@/hooks/use-date-events"
+import { useDateOccurrences } from "@/hooks/use-date-events"
 import { useOverrideDiff } from "@/hooks/use-override-diff"
-import { useTagData } from "@/hooks/use-tag-data"
-import { shouldShowRecurringEvent } from "@/lib/recurrence-utils"
 import { formatInAppTimezone } from "@/lib/date-utils"
 import { compareEventsByOrderValue, getEventOrderValue, getEventTitleForSort } from "@/lib/event-order"
 import {
@@ -43,12 +41,11 @@ interface DayAgendaProps {
  * DayAgenda component displays events for a specific day of the week
  * It separates all-day events from time-specific events.
  */
-export function DayAgenda({ day, date, showLocalTime = false }: DayAgendaProps) {
+export function DayAgenda({ date, showLocalTime = false }: DayAgendaProps) {
   const { updateEventOrderValue } = useEvents()
   const dateKey = formatInAppTimezone(date, "yyyy-MM-dd")
-  const events = useDateEvents(dateKey)
+  const occurrences = useDateOccurrences(dateKey, true)
   const { diffIndex } = useOverrideDiff()
-  const { tagConfig } = useTagData()
   const eventOverrideIndex = diffIndex?.events ?? {}
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -61,125 +58,41 @@ export function DayAgenda({ day, date, showLocalTime = false }: DayAgendaProps) 
     }),
   )
 
-  // State to manage all-day and time-specific events
-  const [allDayEvents, setAllDayEvents] = useState<any[]>([])
-  const [timeEvents, setTimeEvents] = useState<any[]>([])
+  const timed = occurrences.filter(({ event }) => !event.isAllDay)
+    .sort((a, b) => (a.event.startTime || "00:00").localeCompare(b.event.startTime || "00:00"))
+  const allDay = occurrences.filter(({ event }) => event.isAllDay)
+    .sort((a, b) => compareEventsByOrderValue(a.event, b.event))
+  const keyFor = (event: any) => JSON.stringify([event.id, event.occurrenceSourceDate])
 
-  /**
-   * Effect to filter and organize events for the current day
-   * It separates all-day events from time-specific events and sorts them appropriately
-   */
-  useEffect(() => {
-    // Filter events for the current day that are not archived and match recurrence pattern
-    // We need to respect the recurrence pattern even in admin view, but still show events that
-    // would be excluded by date-specific overrides
-    const dayEvents = events.filter((event) => {
-      if (event.archived) return false
-      return shouldShowRecurringEvent(event, date, true, tagConfig ?? {})
-    })
-
-    // Split into all-day and time-specific events
-    const allDay = dayEvents
-      .filter((event) => {
-        // Check if there's a date-specific override
-        if (event.dateOverrides && event.dateOverrides[dateKey] && event.dateOverrides[dateKey].isAllDay !== undefined) {
-          return event.dateOverrides[dateKey].isAllDay
-        }
-
-        // Check if there's a day-specific variation
-        if (event.variations && event.variations[day] && event.variations[day].isAllDay !== undefined) {
-          return event.variations[day].isAllDay
-        }
-
-        // Fall back to the main event property
-        return event.isAllDay
-      })
-      .sort(compareEventsByOrderValue)
-
-    const timed = dayEvents
-      .filter((event) => {
-        // Check if there's a date-specific override
-        if (event.dateOverrides && event.dateOverrides[dateKey] && event.dateOverrides[dateKey].isAllDay !== undefined) {
-          return !event.dateOverrides[dateKey].isAllDay
-        }
-
-        // Check if there's a day-specific variation
-        if (event.variations && event.variations[day] && event.variations[day].isAllDay !== undefined) {
-          return !event.variations[day].isAllDay
-        }
-
-        // Fall back to the main event property
-        return !event.isAllDay
-      })
-      .sort((a, b) => {
-        // Get the effective start time (considering date overrides and variations)
-        const getStartTime = (event: any) => {
-          // Check for date override first
-          if (event.dateOverrides && event.dateOverrides[dateKey] && event.dateOverrides[dateKey].startTime) {
-            return event.dateOverrides[dateKey].startTime
-          }
-
-          // Then check for day variation
-          if (event.variations && event.variations[day] && event.variations[day].startTime) {
-            return event.variations[day].startTime
-          }
-
-          // Fall back to main event property
-          return event.startTime || "00:00"
-        }
-
-        return getStartTime(a).localeCompare(getStartTime(b))
-      })
-
-    setTimeEvents(timed)
-    setAllDayEvents(allDay)
-  }, [events, day, date, tagConfig])
-
-  const calculateDroppedOrderValue = (orderedEvents: any[], movedEventId: string): number | null => {
-    const index = orderedEvents.findIndex((event) => event.id === movedEventId)
-    if (index === -1) return null
-
-    const previous = orderedEvents[index - 1]
-    const next = orderedEvents[index + 1]
-    if (previous && next) {
-      return (getEventOrderValue(previous) + getEventOrderValue(next)) / 2
-    }
-    if (previous) return getEventOrderValue(previous) + 1
-    if (next) return getEventOrderValue(next) - 1
-    return getEventOrderValue(orderedEvents[index])
-  }
-
-  const handleAllDayDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event
+  const handleAllDayDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return
-
-    const oldIndex = allDayEvents.findIndex((item) => item.id === active.id)
-    const newIndex = allDayEvents.findIndex((item) => item.id === over.id)
-    if (oldIndex === -1 || newIndex === -1) return
-
-    const reordered = [...allDayEvents]
+    const oldIndex = allDay.findIndex(({ event }) => keyFor(event) === active.id)
+    const newIndex = allDay.findIndex(({ event }) => keyFor(event) === over.id)
+    if (oldIndex < 0 || newIndex < 0) return
+    const reordered = [...allDay]
     const [moved] = reordered.splice(oldIndex, 1)
     reordered.splice(newIndex, 0, moved)
-
-    const nextOrderValue = calculateDroppedOrderValue(reordered, String(active.id))
-    if (nextOrderValue === null || !Number.isFinite(nextOrderValue)) return
-
-    setAllDayEvents(reordered.map((item) => (item.id === active.id ? { ...item, order_value: nextOrderValue } : item)))
-    updateEventOrderValue(String(active.id), nextOrderValue, dateKey)
+    // Order belongs to the series, including all its occurrences on this date.
+    const previous = reordered.slice(0, newIndex).reverse().find(item => item.event.id !== moved.event.id)
+    const next = reordered.slice(newIndex + 1).find(item => item.event.id !== moved.event.id)
+    if (!previous && !next) return
+    const value = previous && next ? (getEventOrderValue(previous.event) + getEventOrderValue(next.event)) / 2
+      : previous ? getEventOrderValue(previous.event) + 1 : getEventOrderValue(next!.event) - 1
+    updateEventOrderValue(moved.event.id, value, dateKey)
   }
 
   return (
     <div className="space-y-6">
       {/* Time-specific Events Section - Now displayed first */}
-      {timeEvents.length > 0 && (
+      {timed.length > 0 && (
         <div>
           <h4 className="section-label mb-1.5">Scheduled</h4>
           <div className="space-y-1.5">
-            {timeEvents.map((event) => (
+            {timed.map(({ event, schedule }) => (
               <EventCard
-                key={event.id}
+                key={keyFor(event)}
                 event={event}
-                day={day}
+                schedule={schedule}
                 date={date}
                 showLocalTime={showLocalTime}
                 overrideInfo={eventOverrideIndex[event.id]}
@@ -190,7 +103,7 @@ export function DayAgenda({ day, date, showLocalTime = false }: DayAgendaProps) 
       )}
 
       {/* All-day Events Section - Now displayed second */}
-      {allDayEvents.length > 0 && (
+      {allDay.length > 0 && (
         <div>
           <h4 className="section-label mb-1.5">All-day</h4>
           <DndContext
@@ -199,13 +112,13 @@ export function DayAgenda({ day, date, showLocalTime = false }: DayAgendaProps) 
             onDragEnd={handleAllDayDragEnd}
             modifiers={[restrictToVerticalAxis]}
           >
-            <SortableContext items={allDayEvents.map((event) => event.id)} strategy={verticalListSortingStrategy}>
+            <SortableContext items={allDay.map(({ event }) => keyFor(event))} strategy={verticalListSortingStrategy}>
               <div className="space-y-1.5">
-                {allDayEvents.map((event) => (
-                  <SortableAllDayEventCard key={event.id} event={event}>
+                {allDay.map(({ event, schedule }) => (
+                  <SortableAllDayEventCard key={keyFor(event)} sortId={keyFor(event)} event={event}>
                     <EventCard
                       event={event}
-                      day={day}
+                      schedule={schedule}
                       date={date}
                       showLocalTime={showLocalTime}
                       overrideInfo={eventOverrideIndex[event.id]}
@@ -219,7 +132,7 @@ export function DayAgenda({ day, date, showLocalTime = false }: DayAgendaProps) 
       )}
 
       {/* Empty state message */}
-      {allDayEvents.length === 0 && timeEvents.length === 0 && (
+      {allDay.length === 0 && timed.length === 0 && (
         <div className="text-center py-6 text-muted-foreground">
           No events scheduled for this day. Click &quot;Add Event&quot; to create one.
         </div>
@@ -228,9 +141,9 @@ export function DayAgenda({ day, date, showLocalTime = false }: DayAgendaProps) 
   )
 }
 
-function SortableAllDayEventCard({ event, children }: { event: any; children: ReactNode }) {
+function SortableAllDayEventCard({ sortId, event, children }: { sortId: string; event: any; children: ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: event.id,
+    id: sortId,
   })
   const style = {
     transform: CSS.Transform.toString(transform),
