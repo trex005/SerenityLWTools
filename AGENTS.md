@@ -1,4 +1,4 @@
-﻿# Repository Guidelines
+# Repository Guidelines
 
 ## Project Structure & Module Organization
 
@@ -75,5 +75,9 @@
 
 - Publishing merges drafts against their saved baseline and current S3 content, uses conditional writes, and retires only confirmed draft snapshots. Events and tips record `editedAt` on editor changes.
 - Tip rich editing uses Tiptap with a source fallback for custom HTML. Media drafts live in IndexedDB, gated by the target tag's Command mode. Persist owning-tag root-relative /conf/{tag}/media/ references and resolve CONFIG_URL only for display. Upload referenced blobs before tips.json, check existing objects with a one-byte GET, and preserve drafts after failures. Media keys are unique and immutable.
+
+- CPT extraction identifies schedule tables by structure, validates event references, and fails before writing on missing or ambiguous tables. Run npm run test:extract-cpt after extractor changes. Source calculation modules are preserved under module IDs because minified function names change between bundles.
 - The tip editor offers Rich content and Embedded Content. Convert legacy text and image tips only when opening editable drafts, escaping plain text and incorporating legacy images into the rich body. Preserve published legacy records until saved.
 - Tip HTML source textareas use a readable monospace font, a 320px minimum height, half-viewport initial height, and vertical resizing.
+
+- Hot Deals and Zombie/Trial/Sunday automation uses explicit Monday references in per-tag eventRotations settings. Only date-active layers supply rotation settings. Seasonal references transition to the four-week offseason cycle after week 8. Preserve authored event IDs, wording, controls and conditional overrides; automation calculates recurrence through the shared engine.

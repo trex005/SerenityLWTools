@@ -159,5 +159,18 @@
       ],
       "skipped": []
     }
+  },
+  "eventRotations": {
+    "hotDeals": {
+      "mode": "offseason",
+      "startTag": "main",
+      "startOffset": 634,
+      "week": 2
+    },
+    "alternating": {
+      "startTag": "main",
+      "startOffset": 144,
+      "first": "zombie"
+    }
   }
 }

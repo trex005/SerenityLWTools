@@ -211,3 +211,50 @@ normal hosting charges. Draft blobs are retained locally for safe retries.
 
 The rich editor supports standard text, headings, lists, links, images and videos.
 Use Edit source for existing custom HTML layouts such as tables or styled embeds.
+
+## Calculated Hot Deals and alternating events
+
+Command ? Event rotations edits the selected tag's Monday references. Each rotation
+can inherit, override, or be disabled. Preview the next 14 days before saving and
+publish the selected tag through the normal Publish flow. Event wording, descriptions,
+ordering, visibility and reminder controls remain in the event editor.
+
+Hot Deals covers the existing Bounty Hunter, Glittering Market and Bullseye event
+and reminder templates. The trusted engine includes the extracted eight-week season
+and four-week offseason tables. Season mode moves into offseason week 1 after week 8.
+Season 2 swaps Bounty Hunter and Glittering Market in weeks 2 and 3. The regular
+Glittering entry runs Tuesday?Saturday and its separate final-day entry runs Sunday.
+Its first-day reminder uses Tuesday, correcting the old Monday reminder.
+
+The alternating reference identifies a Monday whose week has Zombie Invasion
+(Wednesday?Friday) and Rampage (Sunday), or General?s Trial and Doomsday respectively.
+The corresponding Tuesday stamina reminders follow the same reference.
+
+Add a seasonal or offseason tag to the explicit parent list to change schedules
+for a bounded period. Give that tag its own startDate and optional inclusive endDate,
+and enter rotation overrides in Command. A child can override those contextual dates
+in its tags metadata. Only active tags provide rotation settings. Outside the date
+range the next active ancestor's settings resume. References use startTag/startOffset
+and the fixed GMT?2 calendar, and are independent of stale server currentWeek fields.
+
+The offline migration previews changes by default:
+
+```
+npm run migrate:event-rotations
+npm run migrate:event-rotations -- --conf-dir <current-conf-copy> --apply
+npm run test:event-rotations
+```
+
+It seeds explicit references verified from existing entries. Main uses offseason
+week 2 on 2026-07-06 and a Zombie week on 2025-03-03. Server1901 uses season 3 week 1
+on 2026-10-12 (also matching the manually entered Bounty final day on 2026-10-25)
+and a Zombie week on 2025-10-20. These settings correct the invalid General's Trial
+anchor named 1901 and align its Sunday boss with its local midweek event. The old
+recurrences remain in authored JSON for review and rollback; the engine applies
+automation markers at runtime. Existing explicit settings and event opt-outs survive
+migration. Original documents are backed up before writes. On Windows, edit-only
+file permissions use an in-place replacement with error recovery when rename is denied.
+
+When CPT data changes, review the two tables in lib/serenity-engine/hot-deals-data.json
+against other_data.json and rebuild/synchronize the trusted artifact after updating
+that snapshot. Data-only hosting changes do not replace executable engine code.

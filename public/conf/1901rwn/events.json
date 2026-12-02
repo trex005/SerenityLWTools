@@ -44,7 +44,12 @@
           "endOffset": 371,
           "startDate": "2025-01-05"
         },
-        "order_value": 1
+        "order_value": 1,
+        "automation": {
+          "type": "hot-deal",
+          "event": "bountyHunter",
+          "variant": "final-day"
+        }
       }
     },
     {

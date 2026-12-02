@@ -237,6 +237,65 @@ test("publish acknowledges only the same SHINYs draft after both config and even
   }
 })
 
+test("rotation drafts publish only the leaf, preserve inherit versus disabled and ignore drafts in the baseline", async () => {
+  resetPayloads()
+  const { clearConfigCache, buildChildDeltaFiles } = await modulePromise
+  const { writeEventRotationsDraft, TAG_DATA_STORAGE_KEYS } = await import("./scoped-storage")
+  const { buildEventRotationsDraft, applyEventRotationsDraft } = await import("./event-rotations-draft")
+  clearConfigCache()
+  assert.throws(() => writeEventRotationsDraft("leaf", { hotDeals: null }), /Command/)
+  localStorage.setItem("lw-tools:leaf:adminMode", "true")
+  localStorage.setItem("lw-tools:middle:adminMode", "true")
+  localStorage.setItem("lw-tools:middle:hasAdminAccess", "true")
+  const parent = { alternating: { startTag: "main", startOffset: 0, first: "zombie" as const } }
+  writeEventRotationsDraft("middle", parent)
+  writeEventRotationsDraft("leaf", { hotDeals: null })
+  const result = await buildChildDeltaFiles([], [], "leaf")
+  assert.deepEqual(result.config.eventRotations, { hotDeals: null })
+  const baseline = await buildChildDeltaFiles([], [], "leaf", null, true)
+  assert.equal(baseline.config.eventRotations, undefined)
+  const published = { eventRotations: { ...parent, hotDeals: null } }
+  const draft = buildEventRotationsDraft(published, { hotDeals: null })
+  assert.deepEqual(draft, { alternating: { inherit: true } })
+  assert.deepEqual(applyEventRotationsDraft(published, draft), { eventRotations: { hotDeals: null } })
+  assert.ok(TAG_DATA_STORAGE_KEYS.includes("eventRotations"))
+})
+
+test("rotation publication preserves failed snapshots and concurrent edits", async t => {
+  const { clearConfigCache } = await modulePromise
+  const { publishTagChanges } = await import("./publish/publisher")
+  const { S3Client, GetObjectCommand } = await import("@aws-sdk/client-s3")
+  const target = { region: "us-east-1", bucket: "fixture", accessKeyId: "fixture", secretAccessKey: "fixture" }
+  const key = "lw-tools:leaf:eventRotations"
+  const original = JSON.stringify({ hotDeals: null })
+  const edited = JSON.stringify({ alternating: null })
+  Object.assign(window, { dispatchEvent: () => true })
+  let failure = ""
+  const objects = new Map<string, string>()
+  t.mock.method(S3Client.prototype, "send", async (command: any) => {
+    const path = command.input.Key as string
+    if (failure && path.endsWith(failure)) throw new Error("simulated failure")
+    if (command instanceof GetObjectCommand) {
+      const body = objects.get(path)
+      if (!body) throw Object.assign(new Error(), { name: "NoSuchKey" })
+      return { Body: { transformToString: async () => body } }
+    }
+    if (command.input.Body) objects.set(path, command.input.Body)
+    return {}
+  })
+  for (const scenario of ["created", "unchanged", "changed draft", "events.json", "conf.json"]) {
+    resetPayloads(); clearConfigCache()
+    localStorage.setItem("lw-tools:leaf:adminMode", "true")
+    localStorage.setItem(key, original)
+    failure = scenario.endsWith(".json") ? scenario : ""
+    const result = await publishTagChanges(target, "leaf", [], file => {
+      if (file.path.endsWith("conf.json") && scenario === "changed draft") localStorage.setItem(key, edited)
+    })
+    assert.equal(result.failed, failure ? 1 : 0)
+    assert.equal(localStorage.getItem(key), scenario === "created" || scenario === "unchanged" ? null : scenario === "changed draft" ? edited : original, scenario)
+  }
+})
+
 after(async () => {
   await new Promise((resolve) => setTimeout(resolve, 150))
   Reflect.deleteProperty(globalThis, "window")

@@ -20,12 +20,14 @@ import {
 
 import { buildDateScopedConfigUrl } from "./config-url"
 import { applyStoredShinysDraft } from "./stored-shinys"
+import { applyStoredEventRotationsDraft } from "./stored-event-rotations"
 export { buildDateScopedConfigUrl } from "./config-url"
 const SAFE_TAG = /^[a-z0-9_-]+$/
 const MAX_PARENTS = 32
 
 export type DateScopedLoadOptions = {
   includeShinysDrafts?: boolean
+  includeEventRotationsDrafts?: boolean
   includeStoredOperations?: boolean
   includeAncestorStoredOperations?: boolean
   fetchImpl?: typeof fetch
@@ -181,7 +183,8 @@ const loadLayer = async (
   const stored = useStored
     ? (options.readStoredOperations ?? readStoredEventOperations)(tag)
     : null
-  return { tag, config: options.includeShinysDrafts ? applyStoredShinysDraft(tag, config) : config, eventOperations: mergeStoredEventOperations(published, stored) }
+  const withShinys = options.includeShinysDrafts ? applyStoredShinysDraft(tag, config) : config
+  return { tag, config: (options.includeEventRotationsDrafts ?? options.includeShinysDrafts) ? applyStoredEventRotationsDraft(tag, withShinys) : withShinys, eventOperations: mergeStoredEventOperations(published, stored) }
 }
 
 export const loadConfigLayers = async (

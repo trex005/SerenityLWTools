@@ -1,0 +1,65 @@
+{
+  "in_season_weekly_rotation": {
+    "1": [
+      "heroWeaponBP",
+      "energyLootQuest"
+    ],
+    "2": [
+      "bountyHunter",
+      "heroGrowthBP",
+      "moonstone"
+    ],
+    "3": [
+      "heroWeaponBP",
+      "glitteringMarket",
+      "overlordBP",
+      "energyLootQuest"
+    ],
+    "4": [
+      "bullseye",
+      "droneBP",
+      "moonstone"
+    ],
+    "5": [
+      "totalMobilisation",
+      "energyLootQuest"
+    ],
+    "6": [
+      "heroWeaponBP",
+      "bountyHunter",
+      "heroGrowthBP",
+      "moonstone"
+    ],
+    "7": [
+      "glitteringMarket",
+      "overlordBP",
+      "energyLootQuest"
+    ],
+    "8": [
+      "bullseye",
+      "droneBP",
+      "moonstone"
+    ]
+  },
+  "off_season_four_week_rotation": {
+    "1": [
+      "totalMobilisation",
+      "energyLootQuest"
+    ],
+    "2": [
+      "bountyHunter",
+      "heroGrowthBP",
+      "moonstone"
+    ],
+    "3": [
+      "glitteringMarket",
+      "overlordBP",
+      "energyLootQuest"
+    ],
+    "4": [
+      "bullseye",
+      "droneBP",
+      "moonstone"
+    ]
+  }
+}

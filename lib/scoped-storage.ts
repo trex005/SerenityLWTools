@@ -4,7 +4,7 @@ import { createJSONStorage, type StateStorage } from "zustand/middleware"
 import { getActiveTag, sanitizeTag } from "./config-tag"
 
 const STORAGE_PREFIX = "lw-tools"
-const DEFAULT_DATA_KEYS = ["events", "tips", "shinys"] as const
+const DEFAULT_DATA_KEYS = ["events", "tips", "shinys", "eventRotations"] as const
 
 type StorageSuffixes = {
   events: string
@@ -446,6 +446,24 @@ export const writeStoredTipOverrides = (tag: string, snapshot: StoredOverrideSna
 }
 
 export type { StoredOverrideSnapshot }
+
+export function acknowledgeEventRotationsDraft(tag: string, published: import("./event-rotations-draft").EventRotationsDraft) {
+  const storage = getClientStorage()
+  const key = buildKeyForTag(tag, "eventRotations")
+  if (!storage || storage.getItem(key) !== JSON.stringify(published)) return
+  storage.removeItem(key)
+  window.dispatchEvent(new CustomEvent("event-rotations-published", { detail: { tag } }))
+}
+
+export function writeEventRotationsDraft(tag: string, draft: import("./event-rotations-draft").EventRotationsDraft) {
+  const storage = getClientStorage()
+  if (!storage || !isCurrentTagInAdminMode() || !isAdminModeEnabledForTag(tag)) {
+    throw new Error(`Command access for ${tag} is required to save rotation settings.`)
+  }
+  const key = buildKeyForTag(tag, "eventRotations")
+  if (Object.keys(draft).length) storage.setItem(key, JSON.stringify(draft))
+  else storage.removeItem(key)
+}
 
 export function acknowledgeShinysDraft(tag: string, published: import("./shinys-draft").ShinysDraft) {
   const storage = getClientStorage()

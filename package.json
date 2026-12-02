@@ -16,10 +16,12 @@
     "test:tz": "tsx --test lib/date-utils.test.ts",
     "test:recurrence": "tsx --test lib/recurrence-utils.test.ts",
     "test:engine": "tsx --test lib/serenity-engine/*.test.ts lib/serenity-engine/reports/*.test.ts",
-    "test:config": "tsx --test lib/config-fetcher.test.ts lib/shinys-draft.test.ts",
+    "test:config": "tsx --test lib/config-fetcher.test.ts lib/shinys-draft.test.ts lib/event-rotations-preview.test.ts",
     "test:storage": "tsx --test lib/scoped-storage.test.ts",
     "test:migrate": "tsx --test scripts/migrate-dates.test.ts",
     "migrate:shinys": "tsx scripts/migrate-shinys.ts",
+    "migrate:event-rotations": "tsx scripts/migrate-event-rotations.ts",
+    "test:event-rotations": "tsx --test lib/serenity-engine/event-rotations.test.ts scripts/migrate-event-rotations.test.ts",
     "test:migrate-shinys": "tsx --test scripts/migrate-shinys.test.ts",
     "test:shinys": "tsx --test lib/shinys*.test.ts lib/serenity-engine/shinys.test.ts scripts/migrate-shinys.test.ts",
     "test:converter": "tsx --test scripts/convert-tag-schema.test.ts",
@@ -27,6 +29,7 @@
     "test:tip-media": "tsx --test lib/tip-media.test.ts lib/tip-editor-content.test.ts",
     "test:publish": "tsx --test lib/publish/*.test.ts",
     "download:configs": "node scripts/download-live-configs.mjs",
+    "test:extract-cpt": "python -m unittest tools.test_extract_cpt_data",
     "test:download-configs": "tsx --test scripts/download-live-configs.test.ts"
   },
   "dependencies": {

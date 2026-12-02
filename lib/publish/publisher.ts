@@ -8,6 +8,8 @@ import { mergePublish, type ResolveConflict } from "./merge"
 import { buildChildDeltaFiles } from "@/lib/config-fetcher"
 import { acknowledgeShinysDraft } from "@/lib/scoped-storage"
 import { readStoredShinysDraft } from "@/lib/stored-shinys"
+import { readStoredEventRotationsDraft } from "@/lib/stored-event-rotations"
+import { acknowledgeEventRotationsDraft } from "@/lib/scoped-storage"
 import { canonicalJson } from "./canonical"
 import { archiveKeyFor, copyObject, fetchRemoteSnapshot, joinKey, putJsonObject, publishStamp, type S3Target } from "./s3"
 
@@ -41,9 +43,11 @@ export async function planPublish(
   effectiveTips: unknown[],
 ) {
   const shinysDraft = readStoredShinysDraft(tag)
-  const deltas = (await buildChildDeltaFiles([], effectiveTips, tag, shinysDraft)) as unknown as DeltaBundle
+  const eventRotationsDraft = readStoredEventRotationsDraft(tag)
+  const deltas = (await buildChildDeltaFiles([], effectiveTips, tag, shinysDraft, false, eventRotationsDraft)) as unknown as DeltaBundle
   return {
     shinysDraft,
+    eventRotationsDraft,
     files: [
       { path: `conf/${tag}/conf.json`, value: deltas.config },
       { path: `conf/${tag}/events.json`, value: deltas.events },
@@ -72,7 +76,7 @@ export async function publishTagChanges(
   if (eventState.activeTag !== tag || tipState.activeTag !== tag) throw new Error("Load the target tag before publishing")
   const eventSnapshot = JSON.stringify(eventState.eventOperations)
   const tipSnapshot = JSON.stringify([tipState.overridesById, tipState.deletedTipIds])
-  const { files, shinysDraft } = await planPublish(target, tag, effectiveTips)
+  const { files, shinysDraft, eventRotationsDraft } = await planPublish(target, tag, effectiveTips)
   const baseline = await buildChildDeltaFiles([], tipState.publishBaseTips ?? tipState.baseTips, tag, null, true)
   const serializeOperations = (operations: ReturnType<typeof normalizeEventOperations>): any[] => [
     ...Object.values(operations.ownedEventsById).map(event => ({ kind: "owned", event })),
@@ -166,6 +170,7 @@ export async function publishTagChanges(
   const rotationPublished = ["conf.json", "events.json"].every(name =>
     results.some(result => result.path === `conf/${tag}/${name}` && result.status !== "error"))
   if (shinysDraft && rotationPublished) acknowledgeShinysDraft(tag, shinysDraft)
+  if (eventRotationsDraft && rotationPublished) acknowledgeEventRotationsDraft(tag, eventRotationsDraft)
 
   return {
     stamp,

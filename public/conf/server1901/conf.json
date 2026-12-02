@@ -72,5 +72,19 @@
       ],
       "skipped": []
     }
+  },
+  "eventRotations": {
+    "hotDeals": {
+      "mode": "season",
+      "season": 3,
+      "startTag": "server1901",
+      "startOffset": 358,
+      "week": 1
+    },
+    "alternating": {
+      "startTag": "server1901",
+      "startOffset": 1,
+      "first": "zombie"
+    }
   }
 }

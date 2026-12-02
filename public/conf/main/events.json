@@ -430,7 +430,11 @@
         "includeOnWebsite": true,
         "includeInBriefing": true,
         "remindTomorrow": true,
-        "order_value": 1
+        "order_value": 1,
+        "automation": {
+          "type": "alternating",
+          "event": "zombie"
+        }
       }
     },
     {
@@ -463,7 +467,11 @@
         "remindTomorrow": true,
         "includeOnWebsite": true,
         "includeInBriefing": true,
-        "order_value": 1
+        "order_value": 1,
+        "automation": {
+          "type": "alternating",
+          "event": "doomsday"
+        }
       }
     },
     {
@@ -498,7 +506,11 @@
         "remindTomorrow": true,
         "includeOnWebsite": true,
         "includeInBriefing": true,
-        "order_value": 1
+        "order_value": 1,
+        "automation": {
+          "type": "alternating",
+          "event": "trial"
+        }
       }
     },
     {
@@ -590,7 +602,11 @@
         "includeOnWebsite": true,
         "order_value": 5,
         "includeInBriefing": true,
-        "remindTomorrow": true
+        "remindTomorrow": true,
+        "automation": {
+          "type": "alternating",
+          "event": "rampage"
+        }
       }
     },
     {
@@ -990,7 +1006,11 @@
         "remindEndOfDay": true,
         "includeOnWebsite": true,
         "order_value": 5,
-        "includeInBriefing": true
+        "includeInBriefing": true,
+        "automation": {
+          "type": "hot-deal",
+          "event": "bullseye"
+        }
       }
     },
     {
@@ -1069,7 +1089,12 @@
         "remindEndOfDay": true,
         "includeInBriefing": true,
         "includeOnWebsite": true,
-        "remindTomorrow": false
+        "remindTomorrow": false,
+        "automation": {
+          "type": "hot-deal",
+          "event": "glitteringMarket",
+          "variant": "before-final-day"
+        }
       }
     },
     {
@@ -1444,7 +1469,11 @@
           "startOffset": -277,
           "startDate": "2025-01-05"
         },
-        "order_value": 10
+        "order_value": 10,
+        "automation": {
+          "type": "alternating",
+          "event": "zombie-stamina"
+        }
       }
     },
     {
@@ -2113,7 +2142,11 @@
         },
         "includeOnWebsite": true,
         "includeInBriefing": true,
-        "order_value": 1
+        "order_value": 1,
+        "automation": {
+          "type": "hot-deal",
+          "event": "bountyHunter"
+        }
       }
     },
     {
@@ -2422,6 +2455,11 @@
           "startDate": "2026-08-11",
           "startTag": "main",
           "startOffset": 642
+        },
+        "automation": {
+          "type": "hot-deal",
+          "event": "glitteringMarket",
+          "variant": "final-day"
         }
       }
     },
@@ -2454,7 +2492,11 @@
           "startTag": "main",
           "startOffset": -4
         },
-        "order_value": 10
+        "order_value": 10,
+        "automation": {
+          "type": "alternating",
+          "event": "trial-stamina"
+        }
       }
     },
     {
@@ -2548,6 +2590,11 @@
           "startDate": "2026-08-11",
           "startTag": "main",
           "startOffset": 277
+        },
+        "automation": {
+          "type": "hot-deal",
+          "event": "glitteringMarket",
+          "variant": "first-day"
         }
       }
     },

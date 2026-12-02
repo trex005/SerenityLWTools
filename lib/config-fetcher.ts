@@ -1,6 +1,8 @@
 "use client"
 
 import { readStoredShinysDraft } from "./stored-shinys"
+import { readStoredEventRotationsDraft } from "./stored-event-rotations"
+import { applyEventRotationsDraft, type EventRotationsDraft } from "./event-rotations-draft"
 import { applyShinysDraft, type ShinysDraft } from "./shinys-draft"
 import { markLegacyShinysEvent } from "./shinys-migration"
 import { materializeShinysEvent, resolveShinysSettings } from "./serenity-engine/shinys"
@@ -571,6 +573,7 @@ export const fetchEventsForDate = async (
   const includeStored = options.includeAncestorLocalOverrides === true && isAdminModeEnabledForTag(currentTag)
   const loaded = await loadDateScopedConfiguration(normalizedTag, {
     includeShinysDrafts: includeStored,
+    includeEventRotationsDrafts: includeStored,
     includeStoredOperations: includeStored,
     includeAncestorStoredOperations: true,
     readStoredOperations: (sourceTag) => includeStored && hasAdminAccessForTag(sourceTag)
@@ -847,6 +850,7 @@ export const buildChildDeltaFiles = async (
   tag?: string,
   shinysDraft?: ShinysDraft | null,
   publishedOnly = false,
+  eventRotationsDraft?: EventRotationsDraft | null,
 ) => {
   const rootConfig = await fetchRootConfig(false)
   const resolvedTag = tag || resolveTag(rootConfig)
@@ -863,7 +867,8 @@ export const buildChildDeltaFiles = async (
   const leafLayer = eventLoader.layers[eventLoader.layers.length - 1]
   const leafOperations = leafLayer.eventOperations as NormalizedEventOperations
   const draft = shinysDraft === undefined ? readStoredShinysDraft(resolvedTag) : shinysDraft
-  const leafConfig = applyShinysDraft(leafLayer.config ?? {}, draft)
+  const rotations = eventRotationsDraft === undefined ? (publishedOnly ? null : readStoredEventRotationsDraft(resolvedTag)) : eventRotationsDraft
+  const leafConfig = applyEventRotationsDraft(applyShinysDraft(leafLayer.config ?? {}, draft), rotations)
   const settings = draft ? resolveShinysSettings([...eventLoader.layers.slice(0, -1), { config: leafConfig }]) : undefined
   const ownedEvents = Object.values(leafOperations.ownedEventsById).map(event => {
     if (!settings?.snapshot) return event

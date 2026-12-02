@@ -1,6 +1,7 @@
 import { dateKeyToDay, eventOccursOnDate, weekdayForDateKey } from "./core"
 import { legacyShinysPhase } from "../shinys-migration"
 import { materializeShinysEvent, resolveShinysSettings, shinysPhaseServers } from "./shinys"
+import { materializeRotatingEvent, resolveEventRotations } from "./event-rotations"
 import {
   applyJsonPointerOverride,
   validateNormalizedEventOperations,
@@ -221,6 +222,12 @@ export const composeEventsForDate = ({
       const phase = managedPhase(event)
       if (phase !== undefined) effectiveEvents[id] = materializeShinysEvent(event, phase, effectiveLocalTag, localStartDate, shinys)
     }
+  }
+  const rotations = dateKeyToDay(date) < dateKeyToDay(tagConfig.tags[effectiveLocalTag].startDate)
+    ? { hotDeals: null, alternating: null }
+    : resolveEventRotations(layers, tagConfig, date)
+  for (const [id, event] of Object.entries(effectiveEvents)) {
+    effectiveEvents[id] = materializeRotatingEvent(event, rotations, date, effectiveLocalTag, tagConfig)
   }
   return {
     tagConfig,

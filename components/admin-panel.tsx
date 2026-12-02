@@ -7,6 +7,7 @@
 "use client"
 
 import { ShinysSettings } from "./shinys-settings"
+import { EventRotationsSettings } from "./event-rotations-settings"
 import type React from "react"
 
 import { Button } from "@/components/ui/button"
@@ -691,6 +692,7 @@ export function AdminPanel() {
       </CardHeader>
       <CardContent className="space-y-4">
         <ShinysSettings />
+        <EventRotationsSettings />
         <div className="grid gap-4">
           {/* Import/Export Section */}
           <div className="flex flex-col sm:flex-row gap-2">

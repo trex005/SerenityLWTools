@@ -64,6 +64,7 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
   // Check if we're editing an existing event
   const isEditing = !!event
   const managedShinys = Number.isInteger(event?.shinysPhase)
+  const managedRotation = !!event?.automation
 
   // Days of the week
   const days = useMemo(
@@ -125,7 +126,7 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
               sourceEvent.recurrence.daysOfWeek && sourceEvent.recurrence.daysOfWeek.length > 0
                 ? [...sourceEvent.recurrence.daysOfWeek]
                 : ["monday"],
-            ...(!Number.isInteger(sourceEvent.shinysPhase) && {
+            ...(!Number.isInteger(sourceEvent.shinysPhase) && !sourceEvent.automation && {
               startDate: sourceEvent.recurrence.startDate ?? formatInAppTimezone(new Date(2025, 0, 5), "yyyy-MM-dd"),
             }),
           }
@@ -705,7 +706,7 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
                     <div className="flex items-center space-x-2">
                       <Switch
                         id="isAllDay"
-                        disabled={managedShinys}
+                        disabled={managedShinys || managedRotation}
                         checked={formData.isAllDay}
                         onCheckedChange={(checked) => handleAllDayToggle(checked)}
                       />
@@ -828,6 +829,8 @@ export function EventDialog({ event, open, onOpenChange, initialDate }: EventDia
                   <div className="grid gap-2">
                     {managedShinys ? (
                       <p className="text-sm">Every three days, starting on alliance day {1 + (formData.recurrence?.startOffset ?? 0)}.</p>
+                    ) : managedRotation ? (
+                      <p className="text-sm">The Command Event rotations settings calculate this schedule. Visibility, reminders, wording, and ordering can be edited here.</p>
                     ) : (
                       <RecurrenceEditor
                         value={formData.recurrence}

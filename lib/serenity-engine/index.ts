@@ -105,3 +105,6 @@ export const invoke = (requestJson: string): string => {
     })
   }
 }
+
+export { hotDealsForWeek, resolveEventRotations, materializeRotatingEvent, validateEventRotations } from "./event-rotations"
+export type { EventRotations, HotDealsRotation, AlternatingRotation, EventAutomation } from "./event-rotations"
