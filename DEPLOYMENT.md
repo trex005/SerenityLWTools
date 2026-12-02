@@ -272,3 +272,11 @@ fields are no longer needed. Original files are backed up in the printed tempora
 directory, stale previews fail before writing, and rerunning produces no changes.
 Run `npm run test:migrate-event-exceptions` for the migration checks. Review the
 local JSON diff before publishing content through the Command Publish flow.
+
+### Consolidating split reporting events
+
+Run npm run consolidate:reporting -- <fresh-conf-dir> for a preview. Supply a second directory to write converted tag event files to that separate location. The script performs no network writes. Keep the fresh source snapshot for conditional publication and archive every replaced live file. Review descendant overrides together with the root templates.
+
+The reviewed recipes consolidate Desert Storm and Canyon registration, Honorable campaign, Halloween check-in, Glittering Market, Bounty Hunter, Apex Arena, Rookie Bootcamp, Storm Arena and 3v3. Storm Arena follows the main three-week cycle, and 3v3 follows its main two-weeks-on/one-week-off cycle. Final-day exceptions now follow those actual runs. Canyon uses the deadline wording for its single Monday entry. Previous-day and end-of-day reminder title fields preserve channel-specific wording. Archived templates and historical boundaries remain represented in the surviving event. Missing legacy 1901 anchors require separate configuration review.
+
+Run npm run test:reporting-consolidation for consolidation tests. Application code with reminder-title support must be deployed before publishing the converted content.

@@ -16,6 +16,8 @@ type Field = keyof Changes
 type EditorEvent = Record<string, any> & { id: string; title: string; exceptions?: EventException[] }
 const fields = {
   title: "Title",
+  tomorrowTitle: "Previous day reminder title",
+  endOfDayTitle: "End of day reminder title",
   color: "Color",
   order_value: "Order",
   titleSuffix: "Title suffix",
@@ -131,8 +133,8 @@ function AgendaPreview({ event, layers, config, start, onStart }: {
             item.occurrenceSourceDate !== date && "Moved from " + displayDate(item.occurrenceSourceDate),
             item.includeOnWebsite === false && "Hidden on website",
             item.includeInBriefing === false && "Excluded from briefing",
-            item.remindTomorrow && "Previous day reminder",
-            item.remindEndOfDay && "End of day reminder",
+            item.remindTomorrow && "Previous day reminder: " + (item.tomorrowTitle?.trim() || item.title),
+            item.remindEndOfDay && "End of day reminder: " + (item.endOfDayTitle?.trim() || item.title),
           ].filter(Boolean).join(" · ")
           rows.push({ date, text: [time, item.title].filter(Boolean).join(" · "), detail })
         }
@@ -298,7 +300,7 @@ export function EventExceptions({ event, onChange, initialExceptionDate, context
               <select autoFocus className={selectClass} value="" onChange={e => {
                 const field = e.target.value as Field
                 const value = field === "order_value" ? event.order_value ?? 0
-                  : field === "title" || field === "color" ? event[field] ?? ""
+                  : field === "title" || field === "color" || field === "tomorrowTitle" || field === "endOfDayTitle" ? event[field] ?? ""
                   : field === "titleSuffix" || field === "description" ? (field === "description" ? event.description ?? "" : "")
                   : field.endsWith("Time") ? event[field] || (field === "startTime" ? "09:00" : "")
                   : !(event[field] ?? (field === "includeInBriefing" || field === "includeOnWebsite"))

@@ -26,6 +26,8 @@ export interface Event {
   id: string
   editedAt?: string
   title: string
+  tomorrowTitle?: string
+  endOfDayTitle?: string
   days: string[]
   startTime: string
   endTime: string

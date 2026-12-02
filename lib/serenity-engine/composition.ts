@@ -282,15 +282,28 @@ export function composeOccurrencesForDate(input: Parameters<typeof composeEvents
   // A moved occurrence can outlive its owning date-scoped tag. Discover source
   // dates from authored operations, then validate each against its actual stack.
   const dates = new Set<string>()
+  const sourceDatePatches: string[] = []
+  let actionChangedToMove = false
+  for (const layer of input.layers) {
+    for (const patch of Object.values(layer.eventOperations?.inheritedOverridesById ?? {})) {
+      for (const [pointer, value] of Object.entries(patch.setByPointer)) {
+        if (/^\/exceptions\/\d+\/action$/.test(pointer) && value === "move") actionChangedToMove = true
+        if (/^\/exceptions\/\d+\/date$/.test(pointer) && typeof value === "string") sourceDatePatches.push(value)
+      }
+    }
+  }
   const collect = (value: unknown): void => {
     if (!value || typeof value !== "object") return
     const item = value as Record<string, unknown>
-    if (item.when === "date" && typeof item.date === "string") {
+    if (item.when === "date" && (item.action === "move" || actionChangedToMove) && typeof item.date === "string") {
       try { dateKeyToDay(item.date); dates.add(item.date) } catch { /* Ignore malformed imported rules. */ }
     }
     for (const child of Object.values(value)) collect(child)
   }
   for (const layer of input.layers) collect(layer.eventOperations)
+  for (const date of sourceDatePatches) {
+    try { dateKeyToDay(date); dates.add(date) } catch { /* Ignore malformed imported rules. */ }
+  }
   const seen = new Set(result.map(({ event }) => JSON.stringify([event.id, event.occurrenceSourceDate])))
   for (const date of dates) {
     const source = sourceFor(date)

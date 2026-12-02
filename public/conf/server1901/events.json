@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updated": "2026-11-22T05:21:37-02:00",
+  "updated": "2026-12-01T16:01:56.584Z",
   "operations": [
     {
       "kind": "owned",
@@ -13,167 +13,6 @@
           "offPeriods": 0,
           "startTag": "1901",
           "startOffset": 16
-        }
-      }
-    },
-    {
-      "kind": "owned",
-      "event": {
-        "id": "9632b4bd-843c-41af-9282-7dc6d9a50aa0",
-        "archived": false,
-        "title": "Apex Arena",
-        "description": "",
-        "remindTomorrow": false,
-        "remindEndOfDay": true,
-        "isAllDay": true,
-        "startTime": "09:00",
-        "endTime": "",
-        "days": [
-          "tuesday",
-          "wednesday",
-          "thursday"
-        ],
-        "includeInExport": {
-          "sunday": true,
-          "monday": true,
-          "tuesday": true,
-          "wednesday": true,
-          "thursday": true,
-          "friday": true,
-          "saturday": true
-        },
-        "order": {
-          "tuesday": 1,
-          "wednesday": 3,
-          "thursday": 3
-        },
-        "recurrence": {
-          "type": "weeks",
-          "onPeriods": 1,
-          "offPeriods": 0,
-          "daysOfWeek": [
-            "tuesday",
-            "wednesday",
-            "thursday"
-          ],
-          "startTag": "1901",
-          "startOffset": 9
-        }
-      }
-    },
-    {
-      "kind": "owned",
-      "event": {
-        "id": "64f6f56b-98d4-46fb-b1cb-cee21e81679f",
-        "archived": false,
-        "title": "Apex Arena - FINAL DAY",
-        "description": "",
-        "remindTomorrow": false,
-        "remindEndOfDay": true,
-        "isAllDay": true,
-        "startTime": "09:00",
-        "endTime": "",
-        "days": [
-          "friday"
-        ],
-        "includeInExport": {
-          "tuesday": true,
-          "monday": true,
-          "wednesday": true,
-          "thursday": true,
-          "friday": true,
-          "saturday": true
-        },
-        "order": {
-          "friday": 1
-        },
-        "recurrence": {
-          "type": "weeks",
-          "onPeriods": 1,
-          "offPeriods": 0,
-          "daysOfWeek": [
-            "friday"
-          ],
-          "startTag": "1901",
-          "startOffset": 12
-        }
-      }
-    },
-    {
-      "kind": "owned",
-      "event": {
-        "id": "c1c5189c-11d4-4472-ba99-38512b9b219a",
-        "archived": false,
-        "title": "Rookie Bootcamp",
-        "description": "",
-        "remindTomorrow": false,
-        "remindEndOfDay": true,
-        "isAllDay": true,
-        "startTime": "09:00",
-        "endTime": "",
-        "days": [
-          "tuesday"
-        ],
-        "includeInExport": {
-          "tuesday": true,
-          "monday": true,
-          "wednesday": true,
-          "thursday": true,
-          "friday": true,
-          "saturday": true
-        },
-        "order": {
-          "tuesday": 2
-        },
-        "recurrence": {
-          "type": "days",
-          "onPeriods": 1,
-          "offPeriods": 0,
-          "daysOfWeek": [
-            "tuesday"
-          ],
-          "startTag": "1901",
-          "startOffset": 9,
-          "endOffset": 9
-        }
-      }
-    },
-    {
-      "kind": "owned",
-      "event": {
-        "id": "aca47939-2035-476d-a4e6-90ee8ebd2553",
-        "archived": false,
-        "title": "Rookie Bootcamp - FINAL DAY",
-        "description": "",
-        "remindTomorrow": false,
-        "remindEndOfDay": false,
-        "isAllDay": true,
-        "startTime": "09:00",
-        "endTime": "",
-        "days": [
-          "wednesday"
-        ],
-        "includeInExport": {
-          "tuesday": true,
-          "monday": true,
-          "wednesday": true,
-          "thursday": true,
-          "friday": true,
-          "saturday": true
-        },
-        "order": {
-          "wednesday": 1
-        },
-        "recurrence": {
-          "type": "days",
-          "onPeriods": 1,
-          "offPeriods": 0,
-          "daysOfWeek": [
-            "wednesday"
-          ],
-          "startTag": "1901",
-          "startOffset": 10,
-          "endOffset": 10
         }
       }
     },
@@ -785,28 +624,6 @@
     },
     {
       "kind": "override",
-      "id": "ev-1739556183702",
-      "set": {
-        "/archived": false,
-        "/order": {
-          "thursday": 1,
-          "tuesday": 0
-        }
-      }
-    },
-    {
-      "kind": "override",
-      "id": "ev-1739556209550",
-      "set": {
-        "/archived": false,
-        "/order": {
-          "friday": 0,
-          "wednesday": 0
-        }
-      }
-    },
-    {
-      "kind": "override",
       "id": "ev-1739556688004",
       "set": {
         "/order_value": -0.5,
@@ -904,13 +721,6 @@
     },
     {
       "kind": "override",
-      "id": "fe4d455d-6f36-45b2-92c2-24c32521473f",
-      "set": {
-        "/archived": true
-      }
-    },
-    {
-      "kind": "override",
       "id": "63321d8e-d4e1-48cf-bdf8-69b8ae9c4599",
       "set": {
         "/title": "VS: Construction, UR Trucks/Tasks, Survivors, SAVE Radar"
@@ -922,20 +732,6 @@
       "set": {
         "/recurrence/startOffset": -9,
         "/recurrence/startTag": "server1901"
-      }
-    },
-    {
-      "kind": "override",
-      "id": "6e7e34c6-751b-4ab6-8835-07550612f5a9",
-      "set": {
-        "/archived": true
-      }
-    },
-    {
-      "kind": "override",
-      "id": "1285d867-8664-424e-925c-3ef8afbbf0fd",
-      "set": {
-        "/archived": true
       }
     },
     {
@@ -953,6 +749,2207 @@
     {
       "kind": "delete",
       "id": "ev-2"
+    },
+    {
+      "kind": "override",
+      "id": "ev-6",
+      "set": {
+        "/exceptions": [
+          {
+            "id": "consolidated-fc3ef9fe-0e81-4a26-b693-448794954e61-fields",
+            "when": "weekday",
+            "weekdays": [
+              "wednesday"
+            ],
+            "action": "change",
+            "changes": {
+              "title": "Desert Storm registration - FINAL DAY (by 23:00)",
+              "description": "",
+              "endTime": ""
+            }
+          },
+          {
+            "id": "consolidated-boundary-2026-01-14",
+            "when": "date",
+            "date": "2026-01-14",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-21",
+            "when": "date",
+            "date": "2026-01-21",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-28",
+            "when": "date",
+            "date": "2026-01-28",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-04",
+            "when": "date",
+            "date": "2026-02-04",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-11",
+            "when": "date",
+            "date": "2026-02-11",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-18",
+            "when": "date",
+            "date": "2026-02-18",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-25",
+            "when": "date",
+            "date": "2026-02-25",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-04",
+            "when": "date",
+            "date": "2026-03-04",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-11",
+            "when": "date",
+            "date": "2026-03-11",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-18",
+            "when": "date",
+            "date": "2026-03-18",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-25",
+            "when": "date",
+            "date": "2026-03-25",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-01",
+            "when": "date",
+            "date": "2026-04-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-08",
+            "when": "date",
+            "date": "2026-04-08",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-15",
+            "when": "date",
+            "date": "2026-04-15",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-22",
+            "when": "date",
+            "date": "2026-04-22",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-29",
+            "when": "date",
+            "date": "2026-04-29",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-06",
+            "when": "date",
+            "date": "2026-05-06",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-13",
+            "when": "date",
+            "date": "2026-05-13",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-20",
+            "when": "date",
+            "date": "2026-05-20",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-27",
+            "when": "date",
+            "date": "2026-05-27",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-03",
+            "when": "date",
+            "date": "2026-06-03",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-10",
+            "when": "date",
+            "date": "2026-06-10",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-17",
+            "when": "date",
+            "date": "2026-06-17",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-24",
+            "when": "date",
+            "date": "2026-06-24",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-01",
+            "when": "date",
+            "date": "2026-07-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-08",
+            "when": "date",
+            "date": "2026-07-08",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-15",
+            "when": "date",
+            "date": "2026-07-15",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-22",
+            "when": "date",
+            "date": "2026-07-22",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-29",
+            "when": "date",
+            "date": "2026-07-29",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-05",
+            "when": "date",
+            "date": "2026-08-05",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-12",
+            "when": "date",
+            "date": "2026-08-12",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-19",
+            "when": "date",
+            "date": "2026-08-19",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-26",
+            "when": "date",
+            "date": "2026-08-26",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-02",
+            "when": "date",
+            "date": "2026-09-02",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-09",
+            "when": "date",
+            "date": "2026-09-09",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-16",
+            "when": "date",
+            "date": "2026-09-16",
+            "action": "cancel"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "owned",
+      "event": {
+        "id": "9632b4bd-843c-41af-9282-7dc6d9a50aa0",
+        "archived": false,
+        "title": "Apex Arena",
+        "description": "",
+        "remindTomorrow": false,
+        "remindEndOfDay": true,
+        "isAllDay": true,
+        "startTime": "09:00",
+        "endTime": "",
+        "recurrence": {
+          "type": "days",
+          "startTag": "1901",
+          "startOffset": 9,
+          "onPeriods": 1,
+          "offPeriods": 0,
+          "daysOfWeek": [
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday"
+          ]
+        },
+        "exceptions": [
+          {
+            "id": "consolidated-64f6f56b-98d4-46fb-b1cb-cee21e81679f-fields",
+            "when": "weekday",
+            "weekdays": [
+              "friday"
+            ],
+            "action": "change",
+            "changes": {
+              "title": "Apex Arena - FINAL DAY"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "owned",
+      "event": {
+        "id": "c1c5189c-11d4-4472-ba99-38512b9b219a",
+        "archived": false,
+        "title": "Rookie Bootcamp",
+        "description": "",
+        "remindTomorrow": false,
+        "remindEndOfDay": true,
+        "isAllDay": true,
+        "startTime": "09:00",
+        "endTime": "",
+        "recurrence": {
+          "type": "days",
+          "startTag": "1901",
+          "startOffset": 9,
+          "onPeriods": 1,
+          "offPeriods": 0,
+          "daysOfWeek": [
+            "tuesday",
+            "wednesday"
+          ],
+          "endOffset": 10
+        },
+        "exceptions": [
+          {
+            "id": "consolidated-aca47939-2035-476d-a4e6-90ee8ebd2553-fields",
+            "when": "weekday",
+            "weekdays": [
+              "wednesday"
+            ],
+            "action": "change",
+            "changes": {
+              "title": "Rookie Bootcamp - FINAL DAY",
+              "remindEndOfDay": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "override",
+      "id": "ev-1739556183702",
+      "set": {
+        "/archived": false,
+        "/exceptions": [
+          {
+            "id": "consolidated-ev-1739556209550-fields",
+            "when": "weekday",
+            "weekdays": [
+              "monday",
+              "wednesday",
+              "friday"
+            ],
+            "action": "change",
+            "changes": {
+              "title": "Honorable campaign - FINAL DAY",
+              "remindEndOfDay": true
+            }
+          },
+          {
+            "id": "consolidated-boundary-2025-01-05",
+            "when": "date",
+            "date": "2025-01-05",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-01-07",
+            "when": "date",
+            "date": "2025-01-07",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-01-09",
+            "when": "date",
+            "date": "2025-01-09",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-01-12",
+            "when": "date",
+            "date": "2025-01-12",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-01-14",
+            "when": "date",
+            "date": "2025-01-14",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-01-16",
+            "when": "date",
+            "date": "2025-01-16",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-01-19",
+            "when": "date",
+            "date": "2025-01-19",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-01-21",
+            "when": "date",
+            "date": "2025-01-21",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-01-23",
+            "when": "date",
+            "date": "2025-01-23",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-01-26",
+            "when": "date",
+            "date": "2025-01-26",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-01-28",
+            "when": "date",
+            "date": "2025-01-28",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-01-30",
+            "when": "date",
+            "date": "2025-01-30",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-02-02",
+            "when": "date",
+            "date": "2025-02-02",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-02-04",
+            "when": "date",
+            "date": "2025-02-04",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-02-06",
+            "when": "date",
+            "date": "2025-02-06",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-02-09",
+            "when": "date",
+            "date": "2025-02-09",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-02-11",
+            "when": "date",
+            "date": "2025-02-11",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-02-13",
+            "when": "date",
+            "date": "2025-02-13",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-02-16",
+            "when": "date",
+            "date": "2025-02-16",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-02-18",
+            "when": "date",
+            "date": "2025-02-18",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-02-20",
+            "when": "date",
+            "date": "2025-02-20",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-02-23",
+            "when": "date",
+            "date": "2025-02-23",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-02-25",
+            "when": "date",
+            "date": "2025-02-25",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-02-27",
+            "when": "date",
+            "date": "2025-02-27",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-02",
+            "when": "date",
+            "date": "2025-03-02",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-04",
+            "when": "date",
+            "date": "2025-03-04",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-06",
+            "when": "date",
+            "date": "2025-03-06",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-09",
+            "when": "date",
+            "date": "2025-03-09",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-11",
+            "when": "date",
+            "date": "2025-03-11",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-13",
+            "when": "date",
+            "date": "2025-03-13",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-16",
+            "when": "date",
+            "date": "2025-03-16",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-18",
+            "when": "date",
+            "date": "2025-03-18",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-20",
+            "when": "date",
+            "date": "2025-03-20",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-23",
+            "when": "date",
+            "date": "2025-03-23",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-25",
+            "when": "date",
+            "date": "2025-03-25",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-27",
+            "when": "date",
+            "date": "2025-03-27",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-03-30",
+            "when": "date",
+            "date": "2025-03-30",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-01",
+            "when": "date",
+            "date": "2025-04-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-03",
+            "when": "date",
+            "date": "2025-04-03",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-06",
+            "when": "date",
+            "date": "2025-04-06",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-08",
+            "when": "date",
+            "date": "2025-04-08",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-10",
+            "when": "date",
+            "date": "2025-04-10",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-13",
+            "when": "date",
+            "date": "2025-04-13",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-15",
+            "when": "date",
+            "date": "2025-04-15",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-17",
+            "when": "date",
+            "date": "2025-04-17",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-20",
+            "when": "date",
+            "date": "2025-04-20",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-22",
+            "when": "date",
+            "date": "2025-04-22",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-24",
+            "when": "date",
+            "date": "2025-04-24",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-27",
+            "when": "date",
+            "date": "2025-04-27",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-04-29",
+            "when": "date",
+            "date": "2025-04-29",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-01",
+            "when": "date",
+            "date": "2025-05-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-04",
+            "when": "date",
+            "date": "2025-05-04",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-06",
+            "when": "date",
+            "date": "2025-05-06",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-08",
+            "when": "date",
+            "date": "2025-05-08",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-11",
+            "when": "date",
+            "date": "2025-05-11",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-13",
+            "when": "date",
+            "date": "2025-05-13",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-15",
+            "when": "date",
+            "date": "2025-05-15",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-18",
+            "when": "date",
+            "date": "2025-05-18",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-20",
+            "when": "date",
+            "date": "2025-05-20",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-22",
+            "when": "date",
+            "date": "2025-05-22",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-25",
+            "when": "date",
+            "date": "2025-05-25",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-27",
+            "when": "date",
+            "date": "2025-05-27",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-05-29",
+            "when": "date",
+            "date": "2025-05-29",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-01",
+            "when": "date",
+            "date": "2025-06-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-03",
+            "when": "date",
+            "date": "2025-06-03",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-05",
+            "when": "date",
+            "date": "2025-06-05",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-08",
+            "when": "date",
+            "date": "2025-06-08",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-10",
+            "when": "date",
+            "date": "2025-06-10",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-12",
+            "when": "date",
+            "date": "2025-06-12",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-15",
+            "when": "date",
+            "date": "2025-06-15",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-17",
+            "when": "date",
+            "date": "2025-06-17",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-19",
+            "when": "date",
+            "date": "2025-06-19",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-22",
+            "when": "date",
+            "date": "2025-06-22",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-24",
+            "when": "date",
+            "date": "2025-06-24",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-26",
+            "when": "date",
+            "date": "2025-06-26",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-06-29",
+            "when": "date",
+            "date": "2025-06-29",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-01",
+            "when": "date",
+            "date": "2025-07-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-03",
+            "when": "date",
+            "date": "2025-07-03",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-06",
+            "when": "date",
+            "date": "2025-07-06",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-08",
+            "when": "date",
+            "date": "2025-07-08",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-10",
+            "when": "date",
+            "date": "2025-07-10",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-13",
+            "when": "date",
+            "date": "2025-07-13",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-15",
+            "when": "date",
+            "date": "2025-07-15",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-17",
+            "when": "date",
+            "date": "2025-07-17",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-20",
+            "when": "date",
+            "date": "2025-07-20",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-22",
+            "when": "date",
+            "date": "2025-07-22",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-24",
+            "when": "date",
+            "date": "2025-07-24",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-27",
+            "when": "date",
+            "date": "2025-07-27",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-29",
+            "when": "date",
+            "date": "2025-07-29",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-07-31",
+            "when": "date",
+            "date": "2025-07-31",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-03",
+            "when": "date",
+            "date": "2025-08-03",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-05",
+            "when": "date",
+            "date": "2025-08-05",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-07",
+            "when": "date",
+            "date": "2025-08-07",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-10",
+            "when": "date",
+            "date": "2025-08-10",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-12",
+            "when": "date",
+            "date": "2025-08-12",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-14",
+            "when": "date",
+            "date": "2025-08-14",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-17",
+            "when": "date",
+            "date": "2025-08-17",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-19",
+            "when": "date",
+            "date": "2025-08-19",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-21",
+            "when": "date",
+            "date": "2025-08-21",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-24",
+            "when": "date",
+            "date": "2025-08-24",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-26",
+            "when": "date",
+            "date": "2025-08-26",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-28",
+            "when": "date",
+            "date": "2025-08-28",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-08-31",
+            "when": "date",
+            "date": "2025-08-31",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-02",
+            "when": "date",
+            "date": "2025-09-02",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-04",
+            "when": "date",
+            "date": "2025-09-04",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-07",
+            "when": "date",
+            "date": "2025-09-07",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-09",
+            "when": "date",
+            "date": "2025-09-09",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-11",
+            "when": "date",
+            "date": "2025-09-11",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-14",
+            "when": "date",
+            "date": "2025-09-14",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-16",
+            "when": "date",
+            "date": "2025-09-16",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-18",
+            "when": "date",
+            "date": "2025-09-18",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-21",
+            "when": "date",
+            "date": "2025-09-21",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-23",
+            "when": "date",
+            "date": "2025-09-23",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-25",
+            "when": "date",
+            "date": "2025-09-25",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-28",
+            "when": "date",
+            "date": "2025-09-28",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-09-30",
+            "when": "date",
+            "date": "2025-09-30",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-02",
+            "when": "date",
+            "date": "2025-10-02",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-05",
+            "when": "date",
+            "date": "2025-10-05",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-07",
+            "when": "date",
+            "date": "2025-10-07",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-09",
+            "when": "date",
+            "date": "2025-10-09",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-12",
+            "when": "date",
+            "date": "2025-10-12",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-14",
+            "when": "date",
+            "date": "2025-10-14",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-16",
+            "when": "date",
+            "date": "2025-10-16",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-19",
+            "when": "date",
+            "date": "2025-10-19",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-21",
+            "when": "date",
+            "date": "2025-10-21",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-23",
+            "when": "date",
+            "date": "2025-10-23",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-26",
+            "when": "date",
+            "date": "2025-10-26",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-28",
+            "when": "date",
+            "date": "2025-10-28",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-10-30",
+            "when": "date",
+            "date": "2025-10-30",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-02",
+            "when": "date",
+            "date": "2025-11-02",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-04",
+            "when": "date",
+            "date": "2025-11-04",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-06",
+            "when": "date",
+            "date": "2025-11-06",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-09",
+            "when": "date",
+            "date": "2025-11-09",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-11",
+            "when": "date",
+            "date": "2025-11-11",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-13",
+            "when": "date",
+            "date": "2025-11-13",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-16",
+            "when": "date",
+            "date": "2025-11-16",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-18",
+            "when": "date",
+            "date": "2025-11-18",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-20",
+            "when": "date",
+            "date": "2025-11-20",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-23",
+            "when": "date",
+            "date": "2025-11-23",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-25",
+            "when": "date",
+            "date": "2025-11-25",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-27",
+            "when": "date",
+            "date": "2025-11-27",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-11-30",
+            "when": "date",
+            "date": "2025-11-30",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-02",
+            "when": "date",
+            "date": "2025-12-02",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-04",
+            "when": "date",
+            "date": "2025-12-04",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-07",
+            "when": "date",
+            "date": "2025-12-07",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-09",
+            "when": "date",
+            "date": "2025-12-09",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-11",
+            "when": "date",
+            "date": "2025-12-11",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-14",
+            "when": "date",
+            "date": "2025-12-14",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-16",
+            "when": "date",
+            "date": "2025-12-16",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-18",
+            "when": "date",
+            "date": "2025-12-18",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-21",
+            "when": "date",
+            "date": "2025-12-21",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-23",
+            "when": "date",
+            "date": "2025-12-23",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-25",
+            "when": "date",
+            "date": "2025-12-25",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-28",
+            "when": "date",
+            "date": "2025-12-28",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2025-12-30",
+            "when": "date",
+            "date": "2025-12-30",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-01",
+            "when": "date",
+            "date": "2026-01-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-04",
+            "when": "date",
+            "date": "2026-01-04",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-06",
+            "when": "date",
+            "date": "2026-01-06",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-08",
+            "when": "date",
+            "date": "2026-01-08",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-11",
+            "when": "date",
+            "date": "2026-01-11",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-13",
+            "when": "date",
+            "date": "2026-01-13",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-15",
+            "when": "date",
+            "date": "2026-01-15",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-18",
+            "when": "date",
+            "date": "2026-01-18",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-20",
+            "when": "date",
+            "date": "2026-01-20",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-22",
+            "when": "date",
+            "date": "2026-01-22",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-25",
+            "when": "date",
+            "date": "2026-01-25",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-27",
+            "when": "date",
+            "date": "2026-01-27",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-01-29",
+            "when": "date",
+            "date": "2026-01-29",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-01",
+            "when": "date",
+            "date": "2026-02-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-03",
+            "when": "date",
+            "date": "2026-02-03",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-05",
+            "when": "date",
+            "date": "2026-02-05",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-08",
+            "when": "date",
+            "date": "2026-02-08",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-10",
+            "when": "date",
+            "date": "2026-02-10",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-12",
+            "when": "date",
+            "date": "2026-02-12",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-15",
+            "when": "date",
+            "date": "2026-02-15",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-17",
+            "when": "date",
+            "date": "2026-02-17",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-19",
+            "when": "date",
+            "date": "2026-02-19",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-22",
+            "when": "date",
+            "date": "2026-02-22",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-24",
+            "when": "date",
+            "date": "2026-02-24",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-02-26",
+            "when": "date",
+            "date": "2026-02-26",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-01",
+            "when": "date",
+            "date": "2026-03-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-03",
+            "when": "date",
+            "date": "2026-03-03",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-05",
+            "when": "date",
+            "date": "2026-03-05",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-08",
+            "when": "date",
+            "date": "2026-03-08",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-10",
+            "when": "date",
+            "date": "2026-03-10",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-12",
+            "when": "date",
+            "date": "2026-03-12",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-15",
+            "when": "date",
+            "date": "2026-03-15",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-17",
+            "when": "date",
+            "date": "2026-03-17",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-19",
+            "when": "date",
+            "date": "2026-03-19",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-22",
+            "when": "date",
+            "date": "2026-03-22",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-24",
+            "when": "date",
+            "date": "2026-03-24",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-26",
+            "when": "date",
+            "date": "2026-03-26",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-29",
+            "when": "date",
+            "date": "2026-03-29",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-03-31",
+            "when": "date",
+            "date": "2026-03-31",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-02",
+            "when": "date",
+            "date": "2026-04-02",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-05",
+            "when": "date",
+            "date": "2026-04-05",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-07",
+            "when": "date",
+            "date": "2026-04-07",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-09",
+            "when": "date",
+            "date": "2026-04-09",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-12",
+            "when": "date",
+            "date": "2026-04-12",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-14",
+            "when": "date",
+            "date": "2026-04-14",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-16",
+            "when": "date",
+            "date": "2026-04-16",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-19",
+            "when": "date",
+            "date": "2026-04-19",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-21",
+            "when": "date",
+            "date": "2026-04-21",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-23",
+            "when": "date",
+            "date": "2026-04-23",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-26",
+            "when": "date",
+            "date": "2026-04-26",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-28",
+            "when": "date",
+            "date": "2026-04-28",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-04-30",
+            "when": "date",
+            "date": "2026-04-30",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-03",
+            "when": "date",
+            "date": "2026-05-03",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-05",
+            "when": "date",
+            "date": "2026-05-05",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-07",
+            "when": "date",
+            "date": "2026-05-07",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-10",
+            "when": "date",
+            "date": "2026-05-10",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-12",
+            "when": "date",
+            "date": "2026-05-12",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-14",
+            "when": "date",
+            "date": "2026-05-14",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-17",
+            "when": "date",
+            "date": "2026-05-17",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-19",
+            "when": "date",
+            "date": "2026-05-19",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-21",
+            "when": "date",
+            "date": "2026-05-21",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-24",
+            "when": "date",
+            "date": "2026-05-24",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-26",
+            "when": "date",
+            "date": "2026-05-26",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-28",
+            "when": "date",
+            "date": "2026-05-28",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-05-31",
+            "when": "date",
+            "date": "2026-05-31",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-02",
+            "when": "date",
+            "date": "2026-06-02",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-04",
+            "when": "date",
+            "date": "2026-06-04",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-07",
+            "when": "date",
+            "date": "2026-06-07",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-09",
+            "when": "date",
+            "date": "2026-06-09",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-11",
+            "when": "date",
+            "date": "2026-06-11",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-14",
+            "when": "date",
+            "date": "2026-06-14",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-16",
+            "when": "date",
+            "date": "2026-06-16",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-18",
+            "when": "date",
+            "date": "2026-06-18",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-21",
+            "when": "date",
+            "date": "2026-06-21",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-23",
+            "when": "date",
+            "date": "2026-06-23",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-25",
+            "when": "date",
+            "date": "2026-06-25",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-28",
+            "when": "date",
+            "date": "2026-06-28",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-06-30",
+            "when": "date",
+            "date": "2026-06-30",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-02",
+            "when": "date",
+            "date": "2026-07-02",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-05",
+            "when": "date",
+            "date": "2026-07-05",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-07",
+            "when": "date",
+            "date": "2026-07-07",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-09",
+            "when": "date",
+            "date": "2026-07-09",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-12",
+            "when": "date",
+            "date": "2026-07-12",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-14",
+            "when": "date",
+            "date": "2026-07-14",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-16",
+            "when": "date",
+            "date": "2026-07-16",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-19",
+            "when": "date",
+            "date": "2026-07-19",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-21",
+            "when": "date",
+            "date": "2026-07-21",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-23",
+            "when": "date",
+            "date": "2026-07-23",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-26",
+            "when": "date",
+            "date": "2026-07-26",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-28",
+            "when": "date",
+            "date": "2026-07-28",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-07-30",
+            "when": "date",
+            "date": "2026-07-30",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-02",
+            "when": "date",
+            "date": "2026-08-02",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-04",
+            "when": "date",
+            "date": "2026-08-04",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-06",
+            "when": "date",
+            "date": "2026-08-06",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-09",
+            "when": "date",
+            "date": "2026-08-09",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-11",
+            "when": "date",
+            "date": "2026-08-11",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-13",
+            "when": "date",
+            "date": "2026-08-13",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-16",
+            "when": "date",
+            "date": "2026-08-16",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-18",
+            "when": "date",
+            "date": "2026-08-18",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-20",
+            "when": "date",
+            "date": "2026-08-20",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-23",
+            "when": "date",
+            "date": "2026-08-23",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-25",
+            "when": "date",
+            "date": "2026-08-25",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-27",
+            "when": "date",
+            "date": "2026-08-27",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-08-30",
+            "when": "date",
+            "date": "2026-08-30",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-01",
+            "when": "date",
+            "date": "2026-09-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-03",
+            "when": "date",
+            "date": "2026-09-03",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-06",
+            "when": "date",
+            "date": "2026-09-06",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-08",
+            "when": "date",
+            "date": "2026-09-08",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-10",
+            "when": "date",
+            "date": "2026-09-10",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-13",
+            "when": "date",
+            "date": "2026-09-13",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-15",
+            "when": "date",
+            "date": "2026-09-15",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-17",
+            "when": "date",
+            "date": "2026-09-17",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-20",
+            "when": "date",
+            "date": "2026-09-20",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-22",
+            "when": "date",
+            "date": "2026-09-22",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-24",
+            "when": "date",
+            "date": "2026-09-24",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-27",
+            "when": "date",
+            "date": "2026-09-27",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-09-29",
+            "when": "date",
+            "date": "2026-09-29",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-01",
+            "when": "date",
+            "date": "2026-10-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-04",
+            "when": "date",
+            "date": "2026-10-04",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-06",
+            "when": "date",
+            "date": "2026-10-06",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-08",
+            "when": "date",
+            "date": "2026-10-08",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-11",
+            "when": "date",
+            "date": "2026-10-11",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-13",
+            "when": "date",
+            "date": "2026-10-13",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-15",
+            "when": "date",
+            "date": "2026-10-15",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-18",
+            "when": "date",
+            "date": "2026-10-18",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-20",
+            "when": "date",
+            "date": "2026-10-20",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-22",
+            "when": "date",
+            "date": "2026-10-22",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-25",
+            "when": "date",
+            "date": "2026-10-25",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-27",
+            "when": "date",
+            "date": "2026-10-27",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-10-29",
+            "when": "date",
+            "date": "2026-10-29",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-01",
+            "when": "date",
+            "date": "2026-11-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-03",
+            "when": "date",
+            "date": "2026-11-03",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-05",
+            "when": "date",
+            "date": "2026-11-05",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-08",
+            "when": "date",
+            "date": "2026-11-08",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-10",
+            "when": "date",
+            "date": "2026-11-10",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-12",
+            "when": "date",
+            "date": "2026-11-12",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-15",
+            "when": "date",
+            "date": "2026-11-15",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-17",
+            "when": "date",
+            "date": "2026-11-17",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-19",
+            "when": "date",
+            "date": "2026-11-19",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-22",
+            "when": "date",
+            "date": "2026-11-22",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-24",
+            "when": "date",
+            "date": "2026-11-24",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-26",
+            "when": "date",
+            "date": "2026-11-26",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-11-29",
+            "when": "date",
+            "date": "2026-11-29",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-12-01",
+            "when": "date",
+            "date": "2026-12-01",
+            "action": "cancel"
+          },
+          {
+            "id": "consolidated-boundary-2026-12-03",
+            "when": "date",
+            "date": "2026-12-03",
+            "action": "cancel"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "override",
+      "id": "fe4d455d-6f36-45b2-92c2-24c32521473f",
+      "set": {
+        "/exceptions": [
+          {
+            "id": "reporting-glitter-first",
+            "when": "weekday",
+            "weekdays": [
+              "tuesday"
+            ],
+            "action": "change",
+            "changes": {
+              "includeOnWebsite": false,
+              "includeInBriefing": false,
+              "remindTomorrow": false,
+              "remindEndOfDay": false
+            }
+          },
+          {
+            "id": "reporting-glitter-final",
+            "when": "weekday",
+            "weekdays": [
+              "sunday"
+            ],
+            "action": "change",
+            "changes": {
+              "title": "Hot Deals → Glittering Market - FINAL DAY",
+              "includeOnWebsite": true,
+              "includeInBriefing": true,
+              "remindTomorrow": true,
+              "remindEndOfDay": true
+            }
+          },
+          {
+            "id": "reporting-glitter-no-normal",
+            "when": "weekday",
+            "weekdays": [
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday"
+            ],
+            "action": "cancel"
+          }
+        ],
+        "/includeInBriefing": false,
+        "/includeOnWebsite": false,
+        "/remindEndOfDay": false
+      }
+    },
+    {
+      "kind": "override",
+      "id": "f948a0fc-4ef5-4ba0-8458-8612c29a4537",
+      "set": {
+        "/archived": true,
+        "/exceptions": [],
+        "/recurrence/daysOfWeek": []
+      }
     }
   ]
 }

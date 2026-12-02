@@ -9,6 +9,8 @@ export type EventException = {
   toDate?: string
   changes?: {
     title?: string
+    tomorrowTitle?: string
+    endOfDayTitle?: string
     color?: string
     order_value?: number
     titleSuffix?: string
@@ -43,7 +45,7 @@ function validDate(value: unknown): value is string {
 
 const changeFields = [
   "title", "color", "order_value", "startTime", "endTime", "isAllDay", "description", "includeOnWebsite",
-  "includeInBriefing", "remindTomorrow", "remindEndOfDay",
+  "includeInBriefing", "remindTomorrow", "remindEndOfDay", "tomorrowTitle", "endOfDayTitle",
 ] as const
 
 function projectSource<T extends EventData>(

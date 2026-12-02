@@ -279,51 +279,6 @@
     },
     {
       "kind": "override",
-      "id": "f948a0fc-4ef5-4ba0-8458-8612c29a4537",
-      "set": {
-        "/archived": true
-      }
-    },
-    {
-      "kind": "override",
-      "id": "6e7e34c6-751b-4ab6-8835-07550612f5a9",
-      "set": {
-        "/days": [
-          "tuesday"
-        ],
-        "/recurrence/daysOfWeek": [
-          "tuesday"
-        ],
-        "/recurrence/startOffset": 698,
-        "/recurrence/startTag": "server996",
-        "/title": "Hot Deals → Glittering Market - First Day"
-      }
-    },
-    {
-      "kind": "override",
-      "id": "fe4d455d-6f36-45b2-92c2-24c32521473f",
-      "set": {
-        "/recurrence/startOffset": 698,
-        "/recurrence/startTag": "server996"
-      }
-    },
-    {
-      "kind": "override",
-      "id": "a977dd2f-9247-4c5b-bab1-5956e0a8e974",
-      "set": {
-        "/recurrence/startOffset": 703,
-        "/recurrence/startTag": "server996"
-      }
-    },
-    {
-      "kind": "override",
-      "id": "1285d867-8664-424e-925c-3ef8afbbf0fd",
-      "set": {
-        "/archived": true
-      }
-    },
-    {
-      "kind": "override",
       "id": "ev-1739558845321",
       "set": {
         "/days": [
@@ -374,6 +329,55 @@
       "id": "ev-9",
       "set": {
         "/archived": true
+      }
+    },
+    {
+      "kind": "override",
+      "id": "fe4d455d-6f36-45b2-92c2-24c32521473f",
+      "set": {
+        "/exceptions": [
+          {
+            "id": "reporting-glitter-first",
+            "when": "weekday",
+            "weekdays": [
+              "tuesday"
+            ],
+            "action": "change",
+            "changes": {
+              "includeOnWebsite": true,
+              "includeInBriefing": true,
+              "remindTomorrow": true,
+              "remindEndOfDay": true,
+              "tomorrowTitle": "Hot Deals → Glittering Market - First Day"
+            }
+          },
+          {
+            "id": "reporting-glitter-final",
+            "when": "weekday",
+            "weekdays": [
+              "sunday"
+            ],
+            "action": "change",
+            "changes": {
+              "title": "Hot Deals → Glittering Market - FINAL DAY",
+              "includeOnWebsite": true,
+              "includeInBriefing": true,
+              "remindTomorrow": true,
+              "remindEndOfDay": true
+            }
+          }
+        ],
+        "/recurrence/startOffset": 698,
+        "/recurrence/startTag": "server996"
+      }
+    },
+    {
+      "kind": "override",
+      "id": "f948a0fc-4ef5-4ba0-8458-8612c29a4537",
+      "set": {
+        "/recurrence/daysOfWeek": [
+          "monday"
+        ]
       }
     }
   ]

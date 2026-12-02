@@ -31,6 +31,8 @@
     "download:configs": "node scripts/download-live-configs.mjs",
     "test:extract-cpt": "python -m unittest tools.test_extract_cpt_data",
     "test:download-configs": "tsx --test scripts/download-live-configs.test.ts",
+    "consolidate:reporting": "tsx scripts/reporting-consolidation.ts",
+    "test:reporting-consolidation": "tsx --test scripts/consolidate-reporting-events.test.ts scripts/reporting-overlap-families.test.ts scripts/reporting-consolidation.test.ts",
     "migrate:event-exceptions": "tsx scripts/migrate-event-exceptions.ts",
     "test:migrate-event-exceptions": "tsx --test scripts/migrate-event-exceptions.test.ts"
   },

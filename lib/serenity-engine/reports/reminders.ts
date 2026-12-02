@@ -11,8 +11,9 @@ type ReminderLine = {
   hasTimedStart: boolean
 }
 
-const reminderLine = (event: any): ReminderLine => {
-  const rawTitle = event.title ?? "Untitled event"
+const reminderLine = (event: any, titleField: "tomorrowTitle" | "endOfDayTitle"): ReminderLine => {
+  const channelTitle = event[titleField]
+  const rawTitle = typeof channelTitle === "string" && channelTitle.trim() ? channelTitle : event.title ?? "Untitled event"
   const title = typeof rawTitle === "string" ? rawTitle.trim() || "Untitled event" : "Untitled event"
   const rawStart = event.startTime
   const startTime = typeof rawStart === "string" ? rawStart.trim() : ""
@@ -61,12 +62,12 @@ export type DailyReminderReport = {
 }
 
 const reminderReport = (todayEvents: any[], tomorrowEvents: any[], minutesUntilReset: number): DailyReminderReport => {
-  const select = (items: any[], property: string) => items.filter(event => Boolean(event[property]))
-    .map(reminderLine)
+  const select = (items: any[], property: string, titleField: "tomorrowTitle" | "endOfDayTitle") => items.filter(event => Boolean(event[property]))
+    .map(event => reminderLine(event, titleField))
     .sort(compareLines)
     .map(({ line }) => line)
-  const dayReminders = select(todayEvents, "remindEndOfDay")
-  const tomorrowReminders = select(tomorrowEvents, "remindTomorrow")
+  const dayReminders = select(todayEvents, "remindEndOfDay", "endOfDayTitle")
+  const tomorrowReminders = select(tomorrowEvents, "remindTomorrow", "tomorrowTitle")
   const sections = [`Reset in ${duration(minutesUntilReset)}!`]
   if (tomorrowReminders.length) sections.push(`Tomorrow:\n${tomorrowReminders.join("\n")}`)
   if (dayReminders.length) sections.push(`Reminders:\n${dayReminders.join("\n")}`)

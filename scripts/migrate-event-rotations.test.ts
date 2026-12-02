@@ -15,7 +15,17 @@ function fixture(run: (dir: string) => void) {
       for (const file of ["conf.json", "events.json"]) {
         const document = JSON.parse(readFileSync(resolve("public/conf", tag, file), "utf8"))
         if (file === "conf.json") delete document.eventRotations
-        else for (const operation of document.operations) if (operation.event) delete operation.event.automation
+        else {
+          for (const operation of document.operations) if (operation.event) delete operation.event.automation
+          // This historical migration must still cover the retired final-day template.
+          if (tag === "1901rwn" && !document.operations.some((op: any) => op.event?.id === "92893585-69e4-4b01-bb25-2f4ede6ae5b5")) {
+            document.operations.push({ kind: "owned", event: {
+              id: "92893585-69e4-4b01-bb25-2f4ede6ae5b5", title: "Bounty Hunter - FINAL DAY",
+              recurrence: { type: "days", startTag: "1901rwn", startOffset: 371, endOffset: 371,
+                onPeriods: 1, offPeriods: 0, daysOfWeek: ["sunday"] },
+            } })
+          }
+        }
         writeFileSync(join(dir, tag, file), JSON.stringify(document))
       }
     }

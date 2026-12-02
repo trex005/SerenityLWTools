@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updated": "2026-10-26T03:30:37-02:00",
+  "updated": "2026-11-27T20:11:48-02:00",
   "operations": [
     {
       "kind": "owned",
@@ -289,13 +289,6 @@
     },
     {
       "kind": "override",
-      "id": "f948a0fc-4ef5-4ba0-8458-8612c29a4537",
-      "set": {
-        "/archived": true
-      }
-    },
-    {
-      "kind": "override",
       "id": "863ecb60-9cb5-4e76-92fb-9b16057189d3",
       "set": {
         "/days": [
@@ -346,8 +339,28 @@
       "kind": "override",
       "id": "ev-1739556987954",
       "set": {
+        "/editedAt": "2026-12-02T03:43:30.977-02:00",
+        "/exceptions": [
+          {
+            "id": "84c116f2-32d0-4bb0-9618-fbe3c99ad823",
+            "when": "first",
+            "action": "change",
+            "changes": {
+              "titleSuffix": "- FIRST DAY pick 1 difficulty more than you can solo"
+            }
+          },
+          {
+            "id": "7f3769e2-5c64-46fa-b536-6d367fc88b74",
+            "when": "final",
+            "action": "change",
+            "changes": {
+              "titleSuffix": "- FINAL DAY",
+              "remindEndOfDay": true
+            }
+          }
+        ],
         "/recurrence/startDate": "2025-01-05",
-        "/title": "General's Trial - Select 1 level more than you can handle, we're a TEAM!"
+        "/title": "General's Trial"
       }
     },
     {
@@ -366,7 +379,9 @@
       "kind": "override",
       "id": "ev-3",
       "set": {
-        "/recurrence/startOffset": 630,
+        "/editedAt": "2026-12-02T03:27:35.301-02:00",
+        "/exceptions": [],
+        "/recurrence/startOffset": 783,
         "/recurrence/startTag": "996serenity"
       }
     },
@@ -374,7 +389,9 @@
       "kind": "override",
       "id": "5d775721-b174-405a-9f95-1045c52954c4",
       "set": {
-        "/recurrence/startOffset": 630,
+        "/editedAt": "2026-12-02T03:27:52.113-02:00",
+        "/exceptions": [],
+        "/recurrence/startOffset": 783,
         "/recurrence/startTag": "996serenity"
       }
     },

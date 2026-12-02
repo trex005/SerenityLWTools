@@ -175,14 +175,27 @@
       "kind": "override",
       "id": "f948a0fc-4ef5-4ba0-8458-8612c29a4537",
       "set": {
-        "/archived": true
-      }
-    },
-    {
-      "kind": "override",
-      "id": "183e0c1e-249f-47f6-8324-b155e4efb389",
-      "set": {
-        "/archived": true
+        "/exceptions": [
+          {
+            "id": "reporting-canyon-monday",
+            "when": "weekday",
+            "weekdays": [
+              "monday"
+            ],
+            "action": "change",
+            "changes": {
+              "title": "Register for Canyon Storm",
+              "description": "",
+              "includeOnWebsite": true,
+              "includeInBriefing": true,
+              "remindTomorrow": false,
+              "remindEndOfDay": false
+            }
+          }
+        ],
+        "/recurrence/daysOfWeek": [
+          "monday"
+        ]
       }
     }
   ]

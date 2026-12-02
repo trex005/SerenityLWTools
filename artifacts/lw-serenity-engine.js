@@ -685,7 +685,9 @@ var LWSerenityEngine = (() => {
     "includeOnWebsite",
     "includeInBriefing",
     "remindTomorrow",
-    "remindEndOfDay"
+    "remindEndOfDay",
+    "tomorrowTitle",
+    "endOfDayTitle"
   ];
   function projectSource(event, source, target, config, _adminModeView) {
     const rules = rulesFor(event);
@@ -941,10 +943,20 @@ var LWSerenityEngine = (() => {
     };
     const result = occurrencesForDate(composed.events, input.date, composed.tagConfig, sourceFor, adminModeView);
     const dates = /* @__PURE__ */ new Set();
+    const sourceDatePatches = [];
+    let actionChangedToMove = false;
+    for (const layer of input.layers) {
+      for (const patch of Object.values(layer.eventOperations?.inheritedOverridesById ?? {})) {
+        for (const [pointer, value] of Object.entries(patch.setByPointer)) {
+          if (/^\/exceptions\/\d+\/action$/.test(pointer) && value === "move") actionChangedToMove = true;
+          if (/^\/exceptions\/\d+\/date$/.test(pointer) && typeof value === "string") sourceDatePatches.push(value);
+        }
+      }
+    }
     const collect = (value) => {
       if (!value || typeof value !== "object") return;
       const item = value;
-      if (item.when === "date" && typeof item.date === "string") {
+      if (item.when === "date" && (item.action === "move" || actionChangedToMove) && typeof item.date === "string") {
         try {
           dateKeyToDay(item.date);
           dates.add(item.date);
@@ -954,6 +966,13 @@ var LWSerenityEngine = (() => {
       for (const child of Object.values(value)) collect(child);
     };
     for (const layer of input.layers) collect(layer.eventOperations);
+    for (const date of sourceDatePatches) {
+      try {
+        dateKeyToDay(date);
+        dates.add(date);
+      } catch {
+      }
+    }
     const seen = new Set(result.map(({ event }) => JSON.stringify([event.id, event.occurrenceSourceDate])));
     for (const date of dates) {
       const source = sourceFor(date);
@@ -980,8 +999,9 @@ var LWSerenityEngine = (() => {
 
   // lib/serenity-engine/reports/reminders.ts
   var BULLET_PREFIX = "\u2022 ";
-  var reminderLine = (event) => {
-    const rawTitle = event.title ?? "Untitled event";
+  var reminderLine = (event, titleField) => {
+    const channelTitle = event[titleField];
+    const rawTitle = typeof channelTitle === "string" && channelTitle.trim() ? channelTitle : event.title ?? "Untitled event";
     const title = typeof rawTitle === "string" ? rawTitle.trim() || "Untitled event" : "Untitled event";
     const rawStart = event.startTime;
     const startTime = typeof rawStart === "string" ? rawStart.trim() : "";
@@ -1018,9 +1038,9 @@ var LWSerenityEngine = (() => {
     return parts2.join(" ");
   };
   var reminderReport = (todayEvents, tomorrowEvents, minutesUntilReset) => {
-    const select = (items, property) => items.filter((event) => Boolean(event[property])).map(reminderLine).sort(compareLines).map(({ line }) => line);
-    const dayReminders = select(todayEvents, "remindEndOfDay");
-    const tomorrowReminders = select(tomorrowEvents, "remindTomorrow");
+    const select = (items, property, titleField) => items.filter((event) => Boolean(event[property])).map((event) => reminderLine(event, titleField)).sort(compareLines).map(({ line }) => line);
+    const dayReminders = select(todayEvents, "remindEndOfDay", "endOfDayTitle");
+    const tomorrowReminders = select(tomorrowEvents, "remindTomorrow", "tomorrowTitle");
     const sections = [`Reset in ${duration(minutesUntilReset)}!`];
     if (tomorrowReminders.length) sections.push(`Tomorrow:
 ${tomorrowReminders.join("\n")}`);

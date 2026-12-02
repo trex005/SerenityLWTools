@@ -3,6 +3,39 @@ import test from "node:test"
 import { normalizeEventOperations } from "../event-operations"
 import { generateDailyReminders, generateDailyRemindersFromLayers } from "./reminders"
 
+test("reminder channels use and sort their own titles with blank fallback", () => {
+  const recurrence = { type: "days", startTag: "main", startOffset: 0, onPeriods: 1, offPeriods: 0, daysOfWeek: [] }
+  const result = generateDailyReminders({
+    reportDate: "2026-12-01", minutesUntilReset: 15,
+    tagConfig: { tags: { main: { startDate: "2026-01-01" } } },
+    events: [
+      { id: "a", title: "Alpha", tomorrowTitle: " Zebra tomorrow ", endOfDayTitle: "Zebra tonight", remindTomorrow: true, remindEndOfDay: true, recurrence },
+      { id: "b", title: "Beta", tomorrowTitle: " ", endOfDayTitle: "", remindTomorrow: true, remindEndOfDay: true, recurrence },
+      { id: "c", title: "Gamma", tomorrowTitle: "Alpha tomorrow", remindTomorrow: true, recurrence },
+    ],
+  })
+  assert.deepEqual(result.tomorrowReminders, ["\u2022 Alpha tomorrow", "\u2022 Beta", "\u2022 Zebra tomorrow"])
+  assert.deepEqual(result.dayReminders, ["\u2022 Beta", "\u2022 Zebra tonight"])
+})
+
+test("exception reminder titles preserve the agenda title and can clear channel overrides", () => {
+  const recurrence = { type: "days", startTag: "main", startOffset: 0, onPeriods: 1, offPeriods: 0, daysOfWeek: [] }
+  const event = {
+    id: "market", title: "Market", tomorrowTitle: "Market opens", endOfDayTitle: "Claim market rewards",
+    remindTomorrow: true, remindEndOfDay: true, recurrence,
+    exceptions: [
+      { id: "today", when: "date", date: "2026-12-01", action: "change", changes: { endOfDayTitle: "Last chance tonight" } },
+      { id: "tomorrow", when: "date", date: "2026-12-02", action: "change", changes: { tomorrowTitle: "Special market tomorrow", endOfDayTitle: " " } },
+    ],
+  }
+  const report = (reportDate: string) => generateDailyReminders({ events: [event], reportDate, minutesUntilReset: 1,
+    tagConfig: { tags: { main: { startDate: "2026-01-01" } } } })
+  assert.deepEqual(report("2026-12-01").tomorrowReminders, ["\u2022 Special market tomorrow"])
+  assert.deepEqual(report("2026-12-01").dayReminders, ["\u2022 Last chance tonight"])
+  assert.deepEqual(report("2026-12-02").dayReminders, ["\u2022 Market"])
+  assert.equal(event.title, "Market")
+})
+
 test("daily reminders render deterministic current and next-day content", () => {
   const recurrence = { type: "days" as const, startTag: "s4", startOffset: 0, onPeriods: 1, offPeriods: 0, daysOfWeek: [] }
   const result = generateDailyReminders({

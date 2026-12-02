@@ -173,3 +173,22 @@ test("source-only pointer edits can retarget an inbound move", () => {
   assert.deepEqual(generateDailyRemindersFromLayers({ layers, reportDate: "2026-12-14", minutesUntilReset: 1 }).tomorrowReminders,
     ["08:00 - Retargeted"])
 })
+
+test("source-only scalar edits can create or redate a move without scanning cancellation dates", () => {
+  for (const changeDate of [false, true]) {
+    const event = scheduled([
+      { id: "move", when: "date", date: changeDate ? "2026-12-02" : "2026-12-01",
+        action: changeDate ? "move" : "change", toDate: "2026-12-15" },
+      { id: "unrelated", when: "date", date: "2026-12-08", action: "cancel" },
+    ])
+    const layers: ConfigurationLayer[] = [
+      { tag: "main", config, eventOperations: normalizeEventOperations({ schemaVersion: 2, operations: [{ kind: "owned", event }] }) },
+      { tag: "season", config: { tags: { season: { startDate: "2026-11-30", endDate: "2026-12-03" } } },
+        eventOperations: normalizeEventOperations({ schemaVersion: 2, operations: [{ kind: "override", id: "deal",
+          set: changeDate ? { "/exceptions/0/date": "2026-12-01" } : { "/exceptions/0/action": "move" } }] }) },
+      { tag: "leaf", config: { tags: { leaf: { startDate: "2026-11-30" } } } },
+    ]
+    const occurrences = composeOccurrencesForDate({ layers, date: "2026-12-15" })
+    assert.deepEqual(occurrences.map(item => item.event.occurrenceSourceDate), ["2026-12-01"])
+  }
+})

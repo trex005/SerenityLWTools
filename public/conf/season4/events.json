@@ -22,14 +22,6 @@
     },
     {
       "kind": "override",
-      "id": "fe4d455d-6f36-45b2-92c2-24c32521473f",
-      "set": {
-        "/recurrence/startOffset": 15,
-        "/recurrence/startTag": "s4"
-      }
-    },
-    {
-      "kind": "override",
       "id": "04434cb7-53c9-4aa5-b7a7-0dac1f6239c1",
       "set": {
         "/archived": true
@@ -45,49 +37,6 @@
     {
       "kind": "override",
       "id": "e05c1e28-c800-48d1-8d3a-53898d5f2923",
-      "set": {
-        "/archived": true
-      }
-    },
-    {
-      "kind": "override",
-      "id": "226d3b1b-ce75-444f-ac11-5ee3fe3af4b4",
-      "set": {
-        "/archived": false,
-        "/days": [
-          "tuesday",
-          "wednesday",
-          "thursday",
-          "friday",
-          "saturday",
-          "sunday"
-        ],
-        "/includeInBriefing": true,
-        "/recurrence/daysOfWeek": [
-          "tuesday",
-          "wednesday",
-          "thursday",
-          "friday",
-          "saturday",
-          "sunday"
-        ],
-        "/recurrence/endOffset": 42,
-        "/recurrence/offPeriods": 3,
-        "/recurrence/startOffset": 8,
-        "/recurrence/startTag": "s4",
-        "/recurrence/type": "weeks"
-      }
-    },
-    {
-      "kind": "override",
-      "id": "f948a0fc-4ef5-4ba0-8458-8612c29a4537",
-      "set": {
-        "/archived": true
-      }
-    },
-    {
-      "kind": "override",
-      "id": "183e0c1e-249f-47f6-8324-b155e4efb389",
       "set": {
         "/archived": true
       }
@@ -383,6 +332,66 @@
           "startOffset": 42,
           "endOffset": 47
         }
+      }
+    },
+    {
+      "kind": "override",
+      "id": "fe4d455d-6f36-45b2-92c2-24c32521473f",
+      "set": {
+        "/recurrence/startOffset": 15,
+        "/recurrence/startTag": "s4"
+      }
+    },
+    {
+      "kind": "override",
+      "id": "226d3b1b-ce75-444f-ac11-5ee3fe3af4b4",
+      "set": {
+        "/days": [
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday"
+        ],
+        "/recurrence/daysOfWeek": [
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday"
+        ],
+        "/recurrence/endOffset": 42,
+        "/recurrence/startOffset": 8,
+        "/recurrence/startTag": "s4"
+      }
+    },
+    {
+      "kind": "override",
+      "id": "f948a0fc-4ef5-4ba0-8458-8612c29a4537",
+      "set": {
+        "/exceptions": [
+          {
+            "id": "reporting-canyon-monday",
+            "when": "weekday",
+            "weekdays": [
+              "monday"
+            ],
+            "action": "change",
+            "changes": {
+              "title": "Register for Canyon Storm",
+              "description": "",
+              "includeOnWebsite": true,
+              "includeInBriefing": true,
+              "remindTomorrow": false,
+              "remindEndOfDay": false
+            }
+          }
+        ],
+        "/recurrence/daysOfWeek": [
+          "monday"
+        ]
       }
     }
   ]
